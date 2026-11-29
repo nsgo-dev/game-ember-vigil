@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nsgo-dev/game/packages/game/placeholder"
+	"github.com/nsgo-dev/game/pkg/placeholder"
 )
 
 // TestRunEventsMapToExpectedCues checks that every run EventKind and keeper damage

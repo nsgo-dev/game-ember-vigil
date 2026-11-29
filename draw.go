@@ -5,9 +5,9 @@ import (
 	"math"
 	"time"
 
-	"github.com/nsgo-dev/game/packages/game/lights2d"
-	"github.com/nsgo-dev/game/packages/game/random"
-	"github.com/nsgo-dev/game/packages/game/sprite"
+	"github.com/nsgo-dev/game/pkg/lights2d"
+	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/nsgo-dev/game/pkg/sprite"
 	"github.com/nsgo-dev/nsgo/core"
 )
 

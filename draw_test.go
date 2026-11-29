@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/nsgo-dev/game/packages/game/quality"
+	"github.com/nsgo-dev/game/pkg/quality"
 	"github.com/nsgo-dev/nsgo/core"
 	evstrings "me.oneo/embervigil/strings"
 )
