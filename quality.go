@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/nsgo-dev/game/packages/game/quality"
+	"github.com/nsgo-dev/game/pkg/quality"
 )
 
 // qualityProfile translates a quality.Level and quality.Preset into concrete arena

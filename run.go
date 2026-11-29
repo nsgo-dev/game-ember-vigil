@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nsgo-dev/game/packages/game/random"
+	"github.com/nsgo-dev/game/pkg/random"
 )
 
 // A run's structural limits: one fixed step, the grid its queries use, and caps no wave or weapon may pass.

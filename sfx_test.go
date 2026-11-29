@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/nsgo-dev/game/packages/game/placeholder"
+	"github.com/nsgo-dev/game/pkg/placeholder"
 )
 
 // TestEveryCueDecodesForTheSoftwareMixer checks that each cue's placeholder WAV decodes to mono samples in range.
