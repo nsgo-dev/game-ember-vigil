@@ -10,6 +10,11 @@ icon:
   apple: assets/AppIcon.icon  # an Icon Composer .icon; macOS also takes .icns
   png: assets/Icon.png        # a square PNG, 1024 pixels wide
 
+# The public key of the organization's NSGO_UPDATES_KEY secret, with which the
+# release workflow signs the appcasts installed copies update from.
+updates:
+  key: 8+lMn9ixDn7sbqoWxwRKQDGiZ6wwtfjRXos/4GQNURk=
+
 dev:
   # native: this machine's backend; web: the browser; ios: a connected iPhone; ios_simulator; android: a connected device or emulator.
   target: native
