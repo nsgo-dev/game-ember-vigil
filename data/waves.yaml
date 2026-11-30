@@ -47,7 +47,7 @@ spans:
       - name: Husk
         weight: 2
       - name: Thornling
-        weight: 2
+        weight: 1
   - from: 270
     every: 0.25
     maxAlive: 270
@@ -61,9 +61,9 @@ spans:
       - name: Husk
         weight: 2
       - name: Thornling
-        weight: 2
+        weight: 1
       - name: Wisp
-        weight: 2
+        weight: 1
   - from: 360
     every: 0.21
     maxAlive: 345
@@ -77,9 +77,9 @@ spans:
       - name: Husk
         weight: 2
       - name: Thornling
-        weight: 2
+        weight: 1
       - name: Wisp
-        weight: 2
+        weight: 1
       - name: Shade
         weight: 2
   - from: 450
@@ -93,9 +93,9 @@ spans:
       - name: Husk
         weight: 3
       - name: Thornling
-        weight: 2
+        weight: 1
       - name: Wisp
-        weight: 2
+        weight: 1
       - name: Shade
         weight: 3
   - from: 540
@@ -107,9 +107,9 @@ spans:
       - name: Husk
         weight: 3
       - name: Thornling
-        weight: 3
+        weight: 1.5
       - name: Wisp
-        weight: 3
+        weight: 1.5
       - name: Shade
         weight: 4
   - from: 630
@@ -121,9 +121,9 @@ spans:
       - name: Husk
         weight: 3
       - name: Thornling
-        weight: 3
+        weight: 1.5
       - name: Wisp
-        weight: 3
+        weight: 1.5
       - name: Shade
         weight: 4
 surges:
@@ -147,7 +147,7 @@ surges:
     surround: true
   - at: 405
     enemy: Thornling
-    count: 35
+    count: 18
     health: 2
     damage: 1.79
     surround: true

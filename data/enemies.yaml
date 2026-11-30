@@ -43,7 +43,7 @@ enemies:
       speed: 122
       radius: 4
       life: 2.2
-      damage: 10
+      damage: 13
   - name: Wisp
     motion: orbit
     health: 23
@@ -60,7 +60,7 @@ enemies:
       speed: 118
       radius: 4
       life: 2
-      damage: 9
+      damage: 12
   - name: Shade
     motion: chase
     health: 40
