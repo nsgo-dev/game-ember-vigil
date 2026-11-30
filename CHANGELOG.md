@@ -15,4 +15,4 @@ Ember Vigil is a twelve-minute survivors-like: keep the last ember alive in an a
 - Play with keyboard, gamepad or touch, in English or Simplified Chinese, with settings and records kept between sessions (#6, #8, #22, #28 by @oneo-me).
 - Keep motion smooth on fast displays and crowded fights, with quality presets and an optional frame rate readout (#40, #42, #63, #64 by @oneo-me).
 - Send anonymous usage statistics, which the settings turn off (#46 by @oneo-me).
-- Play on macOS, Windows and Linux from signed packages that update themselves, or in the browser (#44 by @oneo-me).
+- Play on macOS, Windows and Linux from signed packages that update themselves, or in the browser (#44, #67 by @oneo-me).
