@@ -1,0 +1,379 @@
+# Publishes a version when its tag v<version> is pushed. The tag must match
+# version in nsgo.yaml and appVersion in game.yaml, and CHANGELOG.md must hold
+# a "## [<version>]" section, which becomes the release's notes and the update
+# prompts' text. The workflow tests the tagged commit and builds signed
+# packages for macOS, Windows and Linux from it; the release stays a
+# draft until every file is uploaded, so releases/latest/download never misses
+# an appcast.
+#
+# Signing uses the organization's secrets:
+# - macOS: the Developer ID certificate in MACOS_CERTIFICATE (base64 PKCS#12)
+#   and MACOS_CERTIFICATE_PASSWORD, whose identity is the MACOS_SIGNING_IDENTITY
+#   variable, notarized with the App Store Connect key in APPSTORE_API_KEY_P8
+#   (base64), APPSTORE_API_KEY_ID and APPSTORE_API_ISSUER_ID.
+# - Windows: the Certum SimplySign certificate of CERTUM_EMAIL through ssign
+#   (github.com/Le-Syl21/ssign, built from a pinned commit), with the
+#   authenticator's TOTP URI in CERTUM_OTP.
+# - Updates: NSGO_UPDATES_KEY, whose public key is nsgo.yaml's updates.key,
+#   signs the appcasts installed copies read from the latest release.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # The ssign commit the Windows packages are signed with; it talks only to
+  # Certum's cloudsign.webnotarius.pl and time.certum.pl.
+  SSIGN_REV: 367bf7d3da14d5041d5e47f855ae2397b8028e33
+
+jobs:
+  notes:
+    name: Check the version and notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the version
+        id: version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::$GITHUB_REF_NAME is not a version tag such as v0.1.0."; exit 1; }
+          app=$(awk '$1 == "version:" { print $2; exit }' nsgo.yaml)
+          game=$(awk '$1 == "appVersion:" { print $2; exit }' game.yaml)
+          [ "$app" = "$version" ] || { echo "::error::nsgo.yaml's version is $app, not $version."; exit 1; }
+          [ "$game" = "$version" ] || { echo "::error::game.yaml's appVersion is $game, not $version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Extract the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          awk -v heading="## [$VERSION]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no notes for $VERSION."; exit 1; }
+          cat notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: notes.md
+          if-no-files-found: error
+
+  test:
+    name: Test
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go tool nsgo test ./...
+
+  package:
+    name: Package (${{ matrix.name }})
+    needs: notes
+    runs-on: ${{ matrix.os }}
+    # Notarizing the disk images can take Apple's service a while.
+    timeout-minutes: ${{ matrix.name == 'macOS' && 60 || 30 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # files: what the row must make in nsgo build's releases folder,
+          # after ember-vigil-<version>-, each with its .sha256.
+          - name: macOS
+            os: macos-latest
+            targets: macos_arm64,macos_x64
+            files: macos-arm64.dmg macos-x64.dmg
+            scripts: true
+          - name: Windows
+            os: ubuntu-latest
+            targets: windows_x64,windows_arm64
+            files: windows-x64-setup.exe windows-arm64-setup.exe
+          - name: Linux
+            os: ubuntu-latest
+            targets: linux_x64,linux_arm64
+            files: >-
+              linux-x64.deb linux-x64.pkg.tar.gz linux-x64.AppImage linux-x64.AppImage.zsync
+              linux-arm64.deb linux-arm64.pkg.tar.gz linux-arm64.AppImage linux-arm64.AppImage.zsync
+    env:
+      VERSION: ${{ needs.notes.outputs.version }}
+      MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}
+      - name: Install osslsigncode, to check the Windows signatures
+        if: matrix.name == 'Windows'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends osslsigncode
+      - name: Cache ssign
+        id: ssign-cache
+        if: matrix.name == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/ssign
+          key: ssign-${{ runner.os }}-${{ env.SSIGN_REV }}
+      - name: Build ssign
+        if: matrix.name == 'Windows' && steps.ssign-cache.outputs.cache-hit != 'true'
+        run: cargo install --locked --root ~/.local/ssign --git https://github.com/Le-Syl21/ssign --rev "$SSIGN_REV" ssign
+      # The certificate goes into a keychain of the job's own, deleted at the
+      # end of the job; the notary key into a file the build reads.
+      - name: Import the macOS signing certificate and the notary key
+        id: macos
+        if: matrix.name == 'macOS'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          for name in MACOS_SIGNING_IDENTITY MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD APPSTORE_API_KEY_P8 APPSTORE_API_KEY_ID APPSTORE_API_ISSUER_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set, so the macOS packages cannot be signed and notarized."
+              exit 1
+            fi
+          done
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -base64 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          # shellcheck disable=SC2046 # one argument per keychain path
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | xargs)
+          if ! security find-identity -v -p codesigning "$keychain" | grep -qF "\"$MACOS_SIGNING_IDENTITY\""; then
+            echo "::error::MACOS_CERTIFICATE does not hold $MACOS_SIGNING_IDENTITY."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/notary-key.p8"
+          printf '%s' "$APPSTORE_API_KEY_P8" | base64 --decode > "$key"
+          chmod 600 "$key"
+          echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
+          echo "notary-key=$key" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env:
+          NAME: ${{ matrix.name }}
+          TARGETS: ${{ matrix.targets }}
+          KEYCHAIN: ${{ steps.macos.outputs.keychain }}
+          NOTARY_KEY: ${{ steps.macos.outputs.notary-key }}
+          NOTARY_KEY_ID: ${{ matrix.name == 'macOS' && secrets.APPSTORE_API_KEY_ID || '' }}
+          NOTARY_ISSUER: ${{ matrix.name == 'macOS' && secrets.APPSTORE_API_ISSUER_ID || '' }}
+          CERTUM_EMAIL: ${{ matrix.name == 'Windows' && secrets.CERTUM_EMAIL || '' }}
+          CERTUM_OTP: ${{ matrix.name == 'Windows' && secrets.CERTUM_OTP || '' }}
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NSGO_UPDATES_KEY" ]; then
+            echo "::error::NSGO_UPDATES_KEY is not set, so installed copies could not update to this release."
+            exit 1
+          fi
+          sign=()
+          case "$NAME" in
+            macOS)
+              sign=(-sign "$MACOS_SIGNING_IDENTITY")
+              export NSGO_NOTARY_KEY="$NOTARY_KEY" NSGO_NOTARY_KEY_ID="$NOTARY_KEY_ID" NSGO_NOTARY_ISSUER="$NOTARY_ISSUER"
+              ;;
+            Windows)
+              if [ -z "$CERTUM_EMAIL" ] || [ -z "$CERTUM_OTP" ]; then
+                echo "::error::CERTUM_EMAIL or CERTUM_OTP is not set, so the Windows packages cannot be signed."
+                exit 1
+              fi
+              export CERTUM_EMAIL CERTUM_OTP
+              # Certum takes each one-time code once, so files are signed one at a time.
+              sign=(-sign-command "flock '$RUNNER_TEMP/ssign.lock' '$HOME/.local/ssign/bin/ssign' -n 'Ember Vigil' -u https://github.com/$GITHUB_REPOSITORY %1")
+              ;;
+          esac
+          go tool nsgo build \
+            -open=false \
+            -version "$VERSION" \
+            -target "$TARGETS" \
+            -output "$RUNNER_TEMP/packages" \
+            -release-notes "$RUNNER_TEMP/notes.md" \
+            "${sign[@]}"
+      # Gatekeeper's own check: the app carries the Developer ID signature and
+      # the disk image its notarization ticket.
+      - name: Check the macOS signatures
+        if: matrix.name == 'macOS'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for arch in arm64 x64; do
+            apps=("$RUNNER_TEMP"/packages/*-macos_"$arch"/*.app)
+            [ "${#apps[@]}" -eq 1 ] || { echo "::error::nsgo build made ${#apps[@]} apps for macos_$arch, not one"; exit 1; }
+            codesign --verify --deep --strict --verbose=2 "${apps[0]}"
+            codesign -dvv "${apps[0]}" 2>&1 | grep -F "Authority=$MACOS_SIGNING_IDENTITY"
+            dmg="$RUNNER_TEMP/packages/releases/ember-vigil-$VERSION-macos-$arch.dmg"
+            xcrun stapler validate "$dmg"
+            spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+          done
+      # What Windows checks: every executable and library and the installers
+      # carry a valid, timestamped Authenticode signature.
+      - name: Check the Windows signatures
+        if: matrix.name == 'Windows'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob globstar
+          files=("$RUNNER_TEMP"/packages/*-windows_*/**/*.exe "$RUNNER_TEMP"/packages/*-windows_*/**/*.dll "$RUNNER_TEMP"/packages/releases/*-setup.exe)
+          [ "${#files[@]}" -gt 0 ] || { echo "::error::nsgo build made no Windows files"; exit 1; }
+          for file in "${files[@]}"; do
+            out=$(osslsigncode verify -in "$file" -CAfile /etc/ssl/certs/ca-certificates.crt -TSA-CAfile /etc/ssl/certs/ca-certificates.crt 2>&1) || {
+              printf '%s\n' "$out"
+              echo "::error::${file#"$RUNNER_TEMP"/packages/} carries no valid signature"
+              exit 1
+            }
+            grep -q "Timestamp time:" <<<"$out" || { echo "::error::${file#"$RUNNER_TEMP"/packages/} carries no timestamp"; exit 1; }
+            echo "signed: ${file#"$RUNNER_TEMP"/packages/}"
+          done
+      # The row's packages with their checksums and each target's signed
+      # appcast, and on the macOS row the install scripts.
+      - name: Collect the packages
+        env:
+          TARGETS: ${{ matrix.targets }}
+          FILES: ${{ matrix.files }}
+          SCRIPTS: ${{ matrix.scripts && 'true' || '' }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/packages/releases"
+          out="$RUNNER_TEMP/out"
+          mkdir "$out"
+          for file in $FILES; do
+            file="ember-vigil-$VERSION-$file"
+            [ -f "$file" ] && [ -f "$file.sha256" ] || { echo "::error::nsgo build made no $file with its .sha256"; exit 1; }
+            cp -- "$file" "$file.sha256" "$out/"
+          done
+          for target in ${TARGETS//,/ }; do
+            appcast="appcast-$target.xml"
+            [ -f "$appcast" ] && grep -q 'sparkle:edSignature=' "$appcast" || { echo "::error::nsgo build made no signed $appcast"; exit 1; }
+            cp -- "$appcast" "$out/"
+            [ ! -f "$appcast.sha256" ] || cp -- "$appcast.sha256" "$out/"
+          done
+          if [ -n "$SCRIPTS" ]; then
+            [ -f install.sh ] && [ -f install.ps1 ] || { echo "::error::nsgo build made no install.sh or install.ps1"; exit 1; }
+            cp -- install.sh install.ps1 "$out/"
+          fi
+          ls -lh "$out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.name }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Remove the signing keychain and keys
+        if: always()
+        env:
+          KEYCHAIN: ${{ steps.macos.outputs.keychain }}
+          NOTARY_KEY: ${{ steps.macos.outputs.notary-key }}
+        run: |
+          rm -f "$NOTARY_KEY"
+          if [ -n "$KEYCHAIN" ]; then
+            security delete-keychain "$KEYCHAIN"
+          fi
+
+  publish:
+    name: Publish
+    needs: [notes, test, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.notes.outputs.version }}
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/assets
+      # The package jobs took the checksums from the files nsgo build made, so
+      # this catches a package changed on its way here.
+      - name: Check the checksums
+        working-directory: ${{ runner.temp }}/assets
+        run: |
+          set -euo pipefail
+          for sum in *.sha256; do
+            sha256sum --check --strict "$sum"
+          done
+      - name: Write the release's notes
+        run: |
+          set -euo pipefail
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          latest="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          f="ember-vigil-$VERSION"
+          {
+            echo "## Download"
+            echo
+            echo "| System | Download |"
+            echo "| --- | --- |"
+            echo "| macOS | [Apple silicon]($base/$f-macos-arm64.dmg) · [Intel]($base/$f-macos-x64.dmg) |"
+            echo "| Windows | [x64]($base/$f-windows-x64-setup.exe) · [arm64]($base/$f-windows-arm64-setup.exe) |"
+            echo "| Linux x64 | [.deb]($base/$f-linux-x64.deb) · [Arch]($base/$f-linux-x64.pkg.tar.gz) · [AppImage]($base/$f-linux-x64.AppImage) |"
+            echo "| Linux arm64 | [.deb]($base/$f-linux-arm64.deb) · [Arch]($base/$f-linux-arm64.pkg.tar.gz) · [AppImage]($base/$f-linux-arm64.AppImage) |"
+            echo "| Web | [Play in the browser](https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/) |"
+            echo
+            echo "Or install with one line: \`curl -fsSL $latest/install.sh | sh\` on macOS and Linux, \`irm $latest/install.ps1 | iex\` in Windows PowerShell."
+            echo
+            echo "## Changes"
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } > "$RUNNER_TEMP/body.md"
+      # GitHub lists a release's assets in the order they were uploaded: the
+      # install scripts and packages first, then the appcasts and checksums.
+      # The release stays a draft until all are there.
+      - name: Publish the release
+        working-directory: ${{ runner.temp }}/assets
+        run: |
+          set -euo pipefail
+          order() {
+            for pattern in 'install.sh' 'install.ps1' '*.dmg' '*-setup.exe' '*.AppImage' '*.AppImage.zsync' '*.deb' '*.pkg.tar.gz' \
+              'appcast-*.xml' '*.sha256'; do
+              find . -maxdepth 1 -type f -name "$pattern" | sort
+            done
+          }
+          files=$(order)
+          missing=$(find . -maxdepth 1 -type f | sort | grep -vxF "$files" || true)
+          [ -z "$missing" ] || { echo "::error::Unordered release files:"; echo "$missing"; exit 1; }
+          flags=()
+          case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Ember Vigil $VERSION" --notes-file "$RUNNER_TEMP/body.md" "${flags[@]}"
+          for file in $files; do
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "$file"
+          done
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

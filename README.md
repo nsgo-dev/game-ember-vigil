@@ -35,11 +35,21 @@ The first version is complete; see the [roadmap](docs/roadmap.md) for what each 
 
 ## Install
 
-The game needs Go 1.27 and the toolchain versions pinned in `go.mod`.
+Download the game for macOS, Windows or Linux from the [latest release](https://github.com/nsgo-dev/game-ember-vigil/releases/latest), or play the [web version](https://nsgo-dev.github.io/game-ember-vigil/). Installed copies update themselves when a new release comes out. To install with one line:
 
 ```sh
-git clone https://github.com/oneo-me/test-game-2.git
-cd test-game-2
+curl -fsSL https://github.com/nsgo-dev/game-ember-vigil/releases/latest/download/install.sh | sh    # macOS and Linux
+```
+
+```powershell
+irm https://github.com/nsgo-dev/game-ember-vigil/releases/latest/download/install.ps1 | iex         # Windows
+```
+
+To run it from source, you need Go 1.27 and the toolchain versions pinned in `go.mod`:
+
+```sh
+git clone https://github.com/nsgo-dev/game-ember-vigil.git
+cd game-ember-vigil
 go tool nsgo dev
 ```
 
@@ -49,8 +59,6 @@ The window opens at 960×540. Run it in a browser or package release artifacts i
 go tool nsgo dev -target web
 go tool nsgo build
 ```
-
-Every push to `main` publishes the web version to GitHub Pages through [`.github/workflows/pages.yml`](.github/workflows/pages.yml), once the repository's Pages source is GitHub Actions.
 
 ## Getting started
 
@@ -70,7 +78,7 @@ go tool nsgo check -target macos,windows,linux,web
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing code, [docs/requirements.md](docs/requirements.md) for the first version's scope, and [docs/roadmap.md](docs/roadmap.md) for the milestones. Agents also read [AGENTS.md](AGENTS.md).
 
-See [CHANGELOG.md](CHANGELOG.md) for release notes.
+Every push to `main` publishes the web version to GitHub Pages through [`pages.yml`](.github/workflows/pages.yml), once the repository's Pages source is GitHub Actions. To release a version, set it as `version` in `nsgo.yaml` and `appVersion` in `game.yaml`, move the Unreleased notes of [CHANGELOG.md](CHANGELOG.md) under a `## [<version>] - <date>` heading, and push the tag `v<version>`, such as `v0.1.0`. [`release.yml`](.github/workflows/release.yml) then tests the tagged commit, builds signed packages for macOS, Windows and Linux, and publishes them as a GitHub release with that section as its notes.
 
 ## License
 

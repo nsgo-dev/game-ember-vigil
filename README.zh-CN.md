@@ -35,11 +35,21 @@
 
 ## 安装
 
-需要 Go 1.27 和 `go.mod` 里锁定的工具链版本。
+从[最新发布](https://github.com/nsgo-dev/game-ember-vigil/releases/latest)下载 macOS、Windows 或 Linux 版，或者直接玩 [Web 版](https://nsgo-dev.github.io/game-ember-vigil/)。安装后的游戏会在新版本发布时自动更新。也可以用一行命令安装：
 
 ```sh
-git clone https://github.com/oneo-me/test-game-2.git
-cd test-game-2
+curl -fsSL https://github.com/nsgo-dev/game-ember-vigil/releases/latest/download/install.sh | sh    # macOS 和 Linux
+```
+
+```powershell
+irm https://github.com/nsgo-dev/game-ember-vigil/releases/latest/download/install.ps1 | iex         # Windows
+```
+
+从源码运行需要 Go 1.27 和 `go.mod` 里锁定的工具链版本：
+
+```sh
+git clone https://github.com/nsgo-dev/game-ember-vigil.git
+cd game-ember-vigil
 go tool nsgo dev
 ```
 
@@ -49,8 +59,6 @@ go tool nsgo dev
 go tool nsgo dev -target web
 go tool nsgo build
 ```
-
-每次推送到 `main`，[`.github/workflows/pages.yml`](.github/workflows/pages.yml) 都会把 Web 版发布到 GitHub Pages，前提是存储库的 Pages 来源设为 GitHub Actions。
 
 ## 开始游玩
 
@@ -70,7 +78,7 @@ go tool nsgo check -target macos,windows,linux,web
 
 改代码前先读 [ARCHITECTURE.md](ARCHITECTURE.md)，首版范围见 [docs/requirements.md](docs/requirements.md)，里程碑见 [docs/roadmap.md](docs/roadmap.md)。Agent 还要读 [AGENTS.md](AGENTS.md)。
 
-发布说明见 [CHANGELOG.md](CHANGELOG.md)。
+每次推送到 `main`，[`pages.yml`](.github/workflows/pages.yml) 都会把 Web 版发布到 GitHub Pages，前提是存储库的 Pages 来源设为 GitHub Actions。发布新版本时，把版本号写进 `nsgo.yaml` 的 `version` 和 `game.yaml` 的 `appVersion`，把 [CHANGELOG.md](CHANGELOG.md) 中 Unreleased 下的条目移到 `## [<版本>] - <日期>` 标题下，再推送 tag `v<版本>`，例如 `v0.1.0`。[`release.yml`](.github/workflows/release.yml) 随后测试该提交，构建 macOS、Windows 和 Linux 的签名安装包，并以该段作为说明发布到 GitHub Releases。
 
 ## 许可证
 

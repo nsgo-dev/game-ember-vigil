@@ -46,7 +46,13 @@ Ember Vigil is an NSGo app with one fixed-step game loop. A run is simulated hea
 
 ## Data and state
 
-`game.yaml` holds the window, the 480×270 virtual screen (expanded to fill the window) and the input map. `data/*.yaml` holds the balance; `data/progression.yaml` holds the ember payout, the unlock conditions and the shop, and `data/tiers.yaml` the rule each Long Night tier adds. Three save slots live in `core.Storage`: settings (volumes, language, quality, shake, statistics, frame rate readout), records (best time, kills, level, wins) and progression (ember balance, shop levels, highest Long Night tier won, unlocks, evolution collection), beside a random install ID for the statistics. A save without a progression slot starts it empty. When a run ends, the run reports its payout and the unlocks it met, and the shell adds them to the progression and saves it once; a recipe a run makes, and a shop level bought, is saved at once. A run evolves weapons only when the shell enables it, after the evolution unlock, and offers a weapon `data/weapons.yaml` locks only once the shell names its unlock. A run is not saved: closing the app ends it. There is no account or cloud state; the only network traffic is the usage statistics, a pageview on launch and on each run, an event when a run ends and a heartbeat each minute of play, which the settings turn off and builds of `nsgo dev`, tests and local web servers never send.
+`game.yaml` holds the window, the 480×270 virtual screen (expanded to fill the window) and the input map. `data/*.yaml` holds the balance; `data/progression.yaml` holds the ember payout, the unlock conditions and the shop, and `data/tiers.yaml` the rule each Long Night tier adds.
+
+Three save slots live in `core.Storage`: settings (volumes, language, quality, shake, statistics, frame rate readout), records (best time, kills, level, wins) and progression (ember balance, shop levels, highest Long Night tier won, unlocks, evolution collection), beside a random install ID for the statistics.
+
+A save without a progression slot starts it empty. When a run ends, the run reports its payout and the unlocks it met, and the shell adds them to the progression and saves it once; a recipe a run makes, and a shop level bought, is saved at once. A run evolves weapons only when the shell enables it, after the evolution unlock, and offers a weapon `data/weapons.yaml` locks only once the shell names its unlock. A run is not saved: closing the app ends it.
+
+There is no account or cloud state. The network traffic is the usage statistics, a pageview on launch and on each run, an event when a run ends and a heartbeat each minute of play, which the settings turn off and builds of `nsgo dev`, tests and local web servers never send; and, in installed release builds, NSGo's check of the latest GitHub release's appcast for an update.
 
 ## Verification
 

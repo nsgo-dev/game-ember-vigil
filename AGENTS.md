@@ -8,7 +8,7 @@ A twelve-minute survivors-like 2D game in Go with NSGo and nsgo-dev/game. Read [
 - Keep balance in `data/*.yaml`; a view never holds a rule or a tuning number.
 - Keep procedural ground, actors and particles in code as fallback (with lightweight particles drawn procedurally); stylized 2D sprite sheets, arena environment art, card icons, app icon and title key art live under `assets/` and are designed by 彩叶.
 - Pin the game layer and NSGo. Ask before changing either dependency, adding one or changing a public API.
-- Add no CI beyond the Pages workflow until the user asks for it.
+- Add no CI beyond the Pages and Release workflows until the user asks for it.
 
 ## Working with the user
 
@@ -30,5 +30,5 @@ A twelve-minute survivors-like 2D game in Go with NSGo and nsgo-dev/game. Read [
 - Write only what code and comments cannot show: purpose, boundaries and reasons.
 - Keep each document within its budget; trim it before handing off when it is over.
 - Keep `README.md` and `README.zh-CN.md` equivalent; everything else, including code comments, is English.
-- Record user-visible outcomes as one-clause `Unreleased` bullets in `CHANGELOG.md`, crediting each pull request's author.
+- Record user-visible outcomes as one-clause `Unreleased` bullets in `CHANGELOG.md`, crediting each pull request's author. A release moves them under its version, whose section the Release workflow publishes as the notes.
 - Repair documents you touch; link to the owner of a fact instead of repeating it.
