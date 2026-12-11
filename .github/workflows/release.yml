@@ -86,6 +86,23 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+          cache: false
+      - name: Locate Go caches
+        id: go-cache
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+      # A tag's run reads only caches saved on main; warm-cache.yml saves this one there.
+      - name: Restore Go caches
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ steps.go-cache.outputs.build }}
+            ${{ steps.go-cache.outputs.mod }}
+          key: release-go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            release-go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+            release-go-${{ runner.os }}-${{ runner.arch }}-
       - run: go tool nsgo test ./...
 
   package:
@@ -122,9 +139,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # The macOS row restores the cache warm-cache.yml saves on main; the ubuntu rows restore the one the Pages workflow saves there.
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+          cache: ${{ matrix.name != 'macOS' }}
+      - name: Locate Go caches
+        id: go-cache
+        if: matrix.name == 'macOS'
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+      # A tag's run reads only caches saved on main; warm-cache.yml saves this one there.
+      - name: Restore Go caches
+        if: matrix.name == 'macOS'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ steps.go-cache.outputs.build }}
+            ${{ steps.go-cache.outputs.mod }}
+          key: release-go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            release-go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+            release-go-${{ runner.os }}-${{ runner.arch }}-
       - uses: actions/download-artifact@v4
         with:
           name: release-notes
