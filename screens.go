@@ -100,7 +100,7 @@ func (g *emberVigil) view() core.Node {
 	g.actions.Attach(&arena)
 
 	return core.View{
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, Background: barColor},
+		Style: core.Style{FlexGrow: 1, Background: barColor},
 		Children: []core.Node{
 			arena,
 			g.show(func() bool { return g.inRun(PhaseLevelUp) }, func() core.Node { return dynamic(g.levelUp) }),

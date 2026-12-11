@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/nsgo-dev/game"
+	"github.com/nsgo-dev/game/pkg/gameloop"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/quality"
 	"github.com/nsgo-dev/nsgo/core"
@@ -69,7 +69,7 @@ const (
 type emberVigil struct {
 	cx      *core.Scope
 	storage core.Storage
-	loop    *game.Loop
+	loop    *gameloop.Loop
 	actions *input.Actions
 	pad     *input.VirtualPad
 	stick   *input.VirtualStick
@@ -201,7 +201,7 @@ func newEmberVigil(cx *core.Scope) *emberVigil {
 	g.actions.WatchKeys(cx)
 	g.actions.WatchGamepads(cx)
 
-	g.loop = &game.Loop{
+	g.loop = &gameloop.Loop{
 		Rate:   rate,
 		Update: g.update,
 		FrameTime: func(dt time.Duration) {

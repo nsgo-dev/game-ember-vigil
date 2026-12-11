@@ -45,7 +45,7 @@ func TestQualityPresetsScaleBudgets(t *testing.T) {
 func TestQualityAutoSelectsByDeviceAndFrameTimes(t *testing.T) {
 	cfg := emberQualityConfig()
 
-	// Capable desktop starts High; web starts Medium; Android starts Low.
+	// Capable desktop starts High; a desktop browser starts Medium; Android starts Low.
 	desktopSel, err := quality.NewSelector(cfg, quality.Device{OS: core.OSMacOS, CPUs: 10})
 	if err != nil {
 		t.Fatalf("NewSelector(desktop): %v", err)
@@ -54,7 +54,7 @@ func TestQualityAutoSelectsByDeviceAndFrameTimes(t *testing.T) {
 		t.Fatalf("desktop start level = %v, want high", desktopSel.Level())
 	}
 
-	webSel, err := quality.NewSelector(cfg, quality.Device{OS: core.OSWeb, CPUs: 4})
+	webSel, err := quality.NewSelector(cfg, quality.Device{OS: core.OSWeb, Idiom: core.IdiomDesktop, CPUs: 4})
 	if err != nil {
 		t.Fatalf("NewSelector(web): %v", err)
 	}

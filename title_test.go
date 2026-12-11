@@ -13,7 +13,7 @@ import (
 )
 
 // drawTestTitle draws the title once at a 1280×720 window, t seconds after it opened, with embers embers rising.
-func drawTestTitle(kit *titleArt, t float64, embers int, focus int) []core.DrawOp {
+func drawTestTitle(kit *titleArt, t float64, embers int, focus int) *core.Drawing {
 	d := &core.Drawing{}
 	size := core.Size{Width: 1280, Height: 720}
 	tr := evstrings.For(evstrings.EN)
@@ -21,13 +21,13 @@ func drawTestTitle(kit *titleArt, t float64, embers int, focus int) []core.DrawO
 	items := []titleItem{{"title-start", tr.Start, nil}, {"title-settings", tr.Settings, nil}, {"title-quit", tr.Quit, nil}}
 	m := titleMotion{clock: t}
 	drawTitle(p, kit, &m, titleView{l: layoutTitle(size, core.Edges{}, len(items)), items: items, focus: focus, tr: tr, embers: embers})
-	return d.Ops
+	return d
 }
 
-// pieceOps are the operations of ops that draw p's part of its image.
-func pieceOps(ops []core.DrawOp, p piece) []core.DrawOp {
+// pieceOps are the operations of d that draw p's part of its image.
+func pieceOps(d *core.Drawing, p piece) []core.DrawOp {
 	var out []core.DrawOp
-	for _, op := range imageOps(ops, kitImage{src: p.img, x: p.sx, y: p.sy, w: p.sw, h: p.sh}) {
+	for _, op := range imageOps(d, kitImage{src: p.img, x: p.sx, y: p.sy, w: p.sw, h: p.sh}) {
 		if op.X1 == p.sx && op.Y1 == p.sy && op.X2 == p.sw && op.Y2 == p.sh {
 			out = append(out, op)
 		}
@@ -41,10 +41,10 @@ func TestTitleDrawsTheKitsLayersAndButtons(t *testing.T) {
 	if !kit.animated() {
 		t.Skip("assets/title/ holds no full kit; TestTitleFallsBackToAStillCover covers the procedural cover")
 	}
-	ops := drawTestTitle(kit, 3, titleEmbers, 1)
+	d := drawTestTitle(kit, 3, titleEmbers, 1)
 	for _, name := range []string{titleBG, titleMist, titleGlow, titleKeeper, titleCanopy, titleLogoEN} {
 		for _, p := range kit.pieces[name] {
-			if len(pieceOps(ops, p)) == 0 {
+			if len(pieceOps(d, p)) == 0 {
 				t.Errorf("the title does not draw %s", name)
 			}
 		}
@@ -53,7 +53,7 @@ func TestTitleDrawsTheKitsLayersAndButtons(t *testing.T) {
 	slices := func(name string) int {
 		f, _ := kit.piece(name)
 		n := 0
-		for _, op := range imageOps(ops, kitImage{src: f.img, x: f.sx, y: f.sy, w: f.sw, h: f.sh}) {
+		for _, op := range imageOps(d, kitImage{src: f.img, x: f.sx, y: f.sy, w: f.sw, h: f.sh}) {
 			if op.X1 >= f.sx && op.X1 < f.sx+f.sw && op.Y1 >= f.sy && op.Y1 < f.sy+f.sh {
 				n++
 			}
@@ -65,16 +65,16 @@ func TestTitleDrawsTheKitsLayersAndButtons(t *testing.T) {
 	}
 
 	keeper, _ := kit.piece(titleKeeper)
-	a, b := pieceOps(ops, keeper), pieceOps(drawTestTitle(kit, 4.2, titleEmbers, 1), keeper)
+	a, b := pieceOps(d, keeper), pieceOps(drawTestTitle(kit, 4.2, titleEmbers, 1), keeper)
 	if len(a) != 1 || len(b) != 1 || a[0].X == b[0].X && a[0].Y == b[0].Y {
 		t.Error("the keeper does not move between frames")
 	}
 
 	count := func(embers int) int {
-		ops := drawTestTitle(kit, 3, embers, 0)
+		d := drawTestTitle(kit, 3, embers, 0)
 		n := 0
 		for _, p := range kit.embers {
-			n += len(pieceOps(ops, p))
+			n += len(pieceOps(d, p))
 		}
 		return n
 	}
@@ -91,11 +91,13 @@ func TestTitleFitsTheCanvasPixelCache(t *testing.T) {
 	}
 	seen := map[*image.RGBA]bool{}
 	pixels := 0
-	for _, op := range drawTestTitle(kit, 3, titleEmbers, 1) {
-		if op.Kind != core.DrawImage || op.Image == nil || op.Image.Pixels == nil {
+	d := drawTestTitle(kit, 3, titleEmbers, 1)
+	for _, op := range d.Ops {
+		src := d.Image(&op)
+		if op.Kind != core.DrawImage || src == nil || src.Pixels == nil {
 			continue
 		}
-		img := op.Image.Pixels
+		img := src.Pixels
 		dup := false
 		for other := range seen {
 			if other.Rect == img.Rect && bytes.Equal(other.Pix, img.Pix) {
@@ -120,18 +122,18 @@ func TestTitleFallsBackToAStillCover(t *testing.T) {
 		t.Fatal("an empty kit animates the cover")
 	}
 	a, b := drawTestTitle(kit, 1, titleEmbers, 0), drawTestTitle(kit, 2, titleEmbers, 0)
-	if len(a) == 0 {
+	if len(a.Ops) == 0 {
 		t.Fatal("the fallback title draws nothing")
 	}
-	for _, op := range a {
-		if op.Kind == core.DrawImage && op.Image != nil && op.Image.Pixels != nil {
-			if img, ok := newHUDArt(embeddedHUD).image(hudPanel); !ok || len(imageOps([]core.DrawOp{op}, img)) == 0 {
-				t.Fatalf("the fallback title draws an image that is not the HUD's panel: %v", op.Image.Pixels.Rect)
+	for _, op := range a.Ops {
+		if src := a.Image(&op); op.Kind == core.DrawImage && src != nil && src.Pixels != nil {
+			if img, ok := newHUDArt(embeddedHUD).image(hudPanel); !ok || !drawsKitImage(a, &op, img) {
+				t.Fatalf("the fallback title draws an image that is not the HUD's panel: %v", src.Pixels.Rect)
 			}
 		}
 	}
-	if len(a) != len(b) {
-		t.Errorf("the fallback cover changes between frames: %d and %d ops", len(a), len(b))
+	if len(a.Ops) != len(b.Ops) {
+		t.Errorf("the fallback cover changes between frames: %d and %d ops", len(a.Ops), len(b.Ops))
 	}
 }
 
@@ -142,29 +144,29 @@ func TestStickDrawsTheKitsPiecesAndFallsBack(t *testing.T) {
 	pad.MapPoint = func(p core.Point) (core.Point, bool) { return p, true }
 	stick := pad.AddStick(&input.VirtualStick{Name: "stick", Radius: stickRadius, Center: core.Point{X: 100, Y: 600}, Zone: core.Bounds{Size: core.Size{Width: 300, Height: 720}}, Floating: true})
 
-	draw := func(kit *hudArt) []core.DrawOp {
+	draw := func(kit *hudArt) *core.Drawing {
 		d := &core.Drawing{}
 		drawStick(d, stick, kit, pad)
-		return d.Ops
+		return d
 	}
 	base, okBase := kit.image(hudStickBase)
 	idle, okIdle := kit.image(hudStickKnob)
 	active, okActive := kit.image(hudStickKnobActive)
 	if okBase && okIdle && okActive {
-		ops := draw(kit)
-		if !drewImage(ops, base) || !drewImage(ops, idle) || drewImage(ops, active) {
+		d := draw(kit)
+		if !drewImage(d, base) || !drewImage(d, idle) || drewImage(d, active) {
 			t.Error("an idle stick does not draw the base and the idle knob")
 		}
-		if b := imageOps(ops, base); len(b) == 1 && (b[0].W != stickBasePt || b[0].X != 100-stickBasePt/2) {
+		if b := imageOps(d, base); len(b) == 1 && (b[0].W != stickBasePt || b[0].X != 100-stickBasePt/2) {
 			t.Errorf("the base lands at %v, %vpt wide", b[0].X, b[0].W)
 		}
 		pad.OnTouch(core.TouchEvent{Phase: core.TouchStart, Touches: []core.Touch{{ID: 1, Position: core.Point{X: 120, Y: 580}, Changed: true}}})
 		pad.OnTouch(core.TouchEvent{Phase: core.TouchMove, Touches: []core.Touch{{ID: 1, Position: core.Point{X: 150, Y: 580}, Changed: true}}})
-		if ops := draw(kit); !drewImage(ops, active) || drewImage(ops, idle) {
+		if d := draw(kit); !drewImage(d, active) || drewImage(d, idle) {
 			t.Error("a held stick does not draw the active knob")
 		}
 	}
-	ops := draw(newHUDArt(nil))
+	ops := draw(newHUDArt(nil)).Ops
 	for _, op := range ops {
 		if op.Kind == core.DrawImage {
 			t.Fatal("the fallback stick draws an image")
