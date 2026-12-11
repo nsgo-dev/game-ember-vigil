@@ -327,7 +327,7 @@ func TestTheHUDFollowsTheRun(t *testing.T) {
 		t.Fatalf("the HUD's first slot is %+v, want Ember Bolt at level 1 of several", got)
 	}
 	wantLabel(t, app, "00:00", "Level 1", "Kills 0", "Health 100/100")
-	if !drewHUDPiece(app.Find("id:arena").Ops, g.hudArt, hudHealthFrame) {
+	if !drewHUDPiece(app.Find("id:arena").Drawing, g.hudArt, hudHealthFrame) {
 		t.Fatal("the arena canvas did not draw the HUD's lantern")
 	}
 
@@ -363,12 +363,12 @@ func TestALevelUpCardIsChosenFromThePrompt(t *testing.T) {
 		}
 		if img, ok := g.art.cardIcon(o.ID); ok {
 			app.Advance(30 * frame)
-			if !drewImage(app.Find("id:arena").Ops, img) {
+			if !drewImage(app.Find("id:arena").Drawing, img) {
 				t.Fatalf("the canvas did not draw card %d's icon", i)
 			}
 		}
 	}
-	if !drewHUDPiece(app.Find("id:arena").Ops, g.hudArt, hudCardFocused) || !drewHUDPiece(app.Find("id:arena").Ops, g.hudArt, hudCardCommon) {
+	if !drewHUDPiece(app.Find("id:arena").Drawing, g.hudArt, hudCardFocused) || !drewHUDPiece(app.Find("id:arena").Drawing, g.hudArt, hudCardCommon) {
 		t.Fatal("the canvas did not draw the focused and the other card frames")
 	}
 
@@ -480,7 +480,7 @@ func TestResultsScreenForDefeatAndVictory(t *testing.T) {
 		t.Fatalf("boss HUD = %+v, want the Hollow King's bar", st)
 	}
 	wantLabel(t, app, "Hollow King · Phase I")
-	if !drewHUDPiece(app.Find("id:arena").Ops, g.hudArt, hudBossFrame) {
+	if !drewHUDPiece(app.Find("id:arena").Drawing, g.hudArt, hudBossFrame) {
 		t.Fatal("the arena canvas did not draw the boss bar")
 	}
 
@@ -514,13 +514,13 @@ func TestTheArenaCanvasDrawsTheWorld(t *testing.T) {
 
 	g.run.addEnemy(0, g.run.keeper.pos.Add(Vec2{X: 40}), 1, 1)
 	app.Advance(2 * frame)
-	ops := app.Find("id:arena").Ops
-	if sprites := countSprites(ops); sprites < 2 {
+	d := app.Find("id:arena").Drawing
+	if sprites := countSprites(d); sprites < 2 {
 		t.Fatalf("the canvas drew %d sprites, want at least the keeper and its enemy", sprites)
 	}
 	ground := false
-	for _, op := range ops {
-		if op.Kind == core.DrawImage && op.Image != nil && isGround(op.Image) {
+	for _, op := range d.Ops {
+		if op.Kind == core.DrawImage && isGround(d.Image(&op)) {
 			ground = true
 		}
 	}

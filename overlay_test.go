@@ -118,11 +118,11 @@ func TestOverlaysDrawTheKitAndFallBack(t *testing.T) {
 		d := &core.Drawing{}
 		drawCards(testPainter(d, size, kit, settled(0), lang), layoutCards(size, core.Edges{}, offerCount, false), st, 0)
 		for _, name := range []string{hudCardFocused, hudCardCommon, hudPipLit, hudPipUnlit} {
-			if !drewHUDPiece(d.Ops, kit, name) {
+			if !drewHUDPiece(d, kit, name) {
 				t.Fatalf("%s: the cards did not draw %s", lang, name)
 			}
 		}
-		if img, ok := newArt().cardIcon("ember-bolt"); ok && !drewImage(d.Ops, img) {
+		if img, ok := newArt().cardIcon("ember-bolt"); ok && !drewImage(d, img) {
 			t.Fatalf("%s: the cards did not draw Ember Bolt's icon", lang)
 		}
 		tr := evstrings.For(lang)
@@ -132,7 +132,7 @@ func TestOverlaysDrawTheKitAndFallBack(t *testing.T) {
 
 		d = &core.Drawing{}
 		drawPause(testPainter(d, size, kit, settled(0), lang), layoutPause(size, core.Edges{}, false), false, 1)
-		if !drewHUDPiece(d.Ops, kit, hudPanel) || !drewText(d.Ops, tr.Paused) || !drewText(d.Ops, tr.Resume) {
+		if !drewHUDPiece(d, kit, hudPanel) || !drewText(d.Ops, tr.Paused) || !drewText(d.Ops, tr.Resume) {
 			t.Fatalf("%s: the pause panel lacks its frame, title or buttons", lang)
 		}
 
@@ -141,7 +141,7 @@ func TestOverlaysDrawTheKitAndFallBack(t *testing.T) {
 		st.phase = PhaseVictory
 		txt := resultsTextOf(tr, st, Records{}, runReward{embers: 215, unlocks: []string{"test-unlock"}}, 1240)
 		drawResults(testPainter(d, size, kit, settled(0), lang), layoutResults(size, core.Edges{}, txt.unlocked != ""), st, txt, 0)
-		if !drewHUDPiece(d.Ops, kit, hudPanel) || !drewText(d.Ops, tr.VictoryTitle) || !drewText(d.Ops, tr.PlayAgain) {
+		if !drewHUDPiece(d, kit, hudPanel) || !drewText(d.Ops, tr.VictoryTitle) || !drewText(d.Ops, tr.PlayAgain) {
 			t.Fatalf("%s: the results lack their frame, title or buttons", lang)
 		}
 		if want := tr.EmbersEarned(215) + "  ·  " + tr.EmberBalance(1240); !drewText(d.Ops, want) {
@@ -150,7 +150,7 @@ func TestOverlaysDrawTheKitAndFallBack(t *testing.T) {
 		if want := tr.UnlockedList([]string{"test-unlock"}); !drewText(d.Ops, want) {
 			t.Fatalf("%s: the results did not write %q", lang, want)
 		}
-		if kit.numeralsReady() && (!drewImage(d.Ops, kit.digits[3]) || !drewImage(d.Ops, kit.colon) || !drewImage(d.Ops, kit.times)) {
+		if kit.numeralsReady() && (!drewImage(d, kit.digits[3]) || !drewImage(d, kit.colon) || !drewImage(d, kit.times)) {
 			t.Fatalf("%s: the results did not write the time and kills in the painted numerals", lang)
 		}
 	}
@@ -256,7 +256,7 @@ func TestPauseAndResultsTakeHoverKeyboardAndGamepad(t *testing.T) {
 	if g.phase.Get() != phasePaused {
 		t.Fatalf("start moved to %v, want paused", g.phase.Get())
 	}
-	if !drewHUDPiece(app.Find("id:arena").Ops, g.hudArt, hudPanel) {
+	if !drewHUDPiece(app.Find("id:arena").Drawing, g.hudArt, hudPanel) {
 		t.Fatal("the canvas did not draw the pause panel")
 	}
 	app.Hover("id:pause-quit")
@@ -280,7 +280,7 @@ func TestPauseAndResultsTakeHoverKeyboardAndGamepad(t *testing.T) {
 
 	g.run.keeper.health = 0
 	app.Advance(8 * frame)
-	if !drewHUDPiece(app.Find("id:arena").Ops, g.hudArt, hudPanel) {
+	if !drewHUDPiece(app.Find("id:arena").Drawing, g.hudArt, hudPanel) {
 		t.Fatal("the canvas did not draw the results panel")
 	}
 	tap(gamepad.ButtonDPadRight)

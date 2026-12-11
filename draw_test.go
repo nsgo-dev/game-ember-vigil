@@ -29,13 +29,13 @@ func newTestArena(t *testing.T, r *Run, seed uint64) *arenaRenderer {
 }
 
 // countSprites returns how many sprite frames a drawing holds, whether the batch drew them together or one by one.
-func countSprites(ops []core.DrawOp) int {
+func countSprites(d *core.Drawing) int {
 	n := 0
-	for _, op := range ops {
-		switch {
-		case op.Kind == core.DrawAtlas && op.Atlas != nil:
-			n += len(*op.Atlas)
-		case op.Kind == core.DrawImage && op.Image != nil && op.Image.Pixels != nil && !isGround(op.Image) && !coversView(op):
+	for _, op := range d.Ops {
+		switch src := d.Image(&op); {
+		case op.Kind == core.DrawAtlas:
+			n += len(d.AtlasSprites(&op))
+		case op.Kind == core.DrawImage && src != nil && src.Pixels != nil && !isGround(src) && !coversView(op):
 			n++
 		}
 	}
@@ -49,7 +49,7 @@ func coversView(op core.DrawOp) bool {
 }
 
 func isGround(img *core.ImageSource) bool {
-	if img.Pixels == nil {
+	if img == nil || img.Pixels == nil {
 		return false
 	}
 	b := img.Pixels.Bounds()
@@ -212,7 +212,7 @@ func TestFrameDrawsTheRunAndItsGround(t *testing.T) {
 
 	ground := 0
 	for _, op := range d.Ops {
-		if op.Kind == core.DrawImage && op.Image != nil && isGround(op.Image) {
+		if op.Kind == core.DrawImage && isGround(d.Image(&op)) {
 			ground++
 			if op.X2 != viewWidth || op.Y2 != viewHeight || op.W != viewWidth || op.H != viewHeight {
 				t.Fatalf("the ground crop draws %vx%v into %vx%v, want the whole view", op.X2, op.Y2, op.W, op.H)
@@ -222,7 +222,7 @@ func TestFrameDrawsTheRunAndItsGround(t *testing.T) {
 	if ground != 1 {
 		t.Fatalf("the frame drew %d ground crops, want 1", ground)
 	}
-	if got := countSprites(d.Ops); got < 4 {
+	if got := countSprites(d); got < 4 {
 		t.Fatalf("the frame drew %d sprites, want the keeper and its three enemies", got)
 	}
 	if r.keeper.pos != keeper || len(r.enemies) != enemies {
@@ -233,16 +233,16 @@ func TestFrameDrawsTheRunAndItsGround(t *testing.T) {
 	if a.fog == nil {
 		t.Fatal("the run painted no fog of war")
 	}
-	if got := countFogCrops(d.Ops, a); got != 0 {
+	if got := countFogCrops(d, a); got != 0 {
 		t.Fatalf("the frame drew %d fog crops in the middle of the field, want none", got)
 	}
 }
 
 // countFogCrops counts the frame's draws of the fog of war's mask.
-func countFogCrops(ops []core.DrawOp, a *arenaRenderer) int {
+func countFogCrops(d *core.Drawing, a *arenaRenderer) int {
 	n := 0
-	for _, op := range ops {
-		if op.Kind == core.DrawImage && op.Image != nil && op.Image.Pixels == a.fog {
+	for _, op := range d.Ops {
+		if src := d.Image(&op); op.Kind == core.DrawImage && src != nil && src.Pixels == a.fog {
 			n++
 		}
 	}
@@ -290,7 +290,7 @@ func TestFrameCullsWhatIsOffScreen(t *testing.T) {
 	d := &core.Drawing{}
 	a.draw(d, 0, runView)
 	// One sprite for the keeper, and none for the enemy 600 world units away.
-	if got := countSprites(d.Ops); got != 1 {
+	if got := countSprites(d); got != 1 {
 		t.Fatalf("the frame drew %d sprites, want only the keeper", got)
 	}
 }
@@ -348,7 +348,7 @@ func TestFrameDrawsNewWeapons(t *testing.T) {
 	a.draw(d, 0.5, runView)
 
 	// Keeper + 3 halo orbs + Cinder Trail patch + Bell Toll pulse sprites.
-	if got := countSprites(d.Ops); got < 6 {
+	if got := countSprites(d); got < 6 {
 		t.Fatalf("frame drew %d sprites, want keeper, Lantern Halo orbs, Cinder Trail patch and Bell Toll pulse", got)
 	}
 	if len(a.patchSprites) == 0 {
@@ -362,7 +362,7 @@ func TestFrameDrawsNewWeapons(t *testing.T) {
 	fb := newArenaRenderer(newArtFromFS(fstest.MapFS{}, fstest.MapFS{}))
 	fb.startRun(9)
 	fb.sync(r.Snapshot(), r.Events(), stepSeconds)
-	d.Ops = d.Ops[:0]
+	d.Reset()
 	fb.draw(d, 0.5, runView)
 	hasStroke := false
 	hasArc := false
@@ -502,7 +502,7 @@ func TestFrameDrawsNewEnemiesPickupsAndBossTelegraph(t *testing.T) {
 	a.sync(r.Snapshot(), r.Events(), stepSeconds)
 	d := &core.Drawing{}
 	a.draw(d, 0.5, runView)
-	if got := countSprites(d.Ops); got < 13 {
+	if got := countSprites(d); got < 13 {
 		t.Fatalf("frame drew %d sprites, want keeper + 7 enemies + 2 enemy shots + a heal cache, a potion and a magnet", got)
 	}
 
@@ -513,7 +513,7 @@ func TestFrameDrawsNewEnemiesPickupsAndBossTelegraph(t *testing.T) {
 	r.boss.timerMax = 0.8
 	r.boss.chargeDir = Vec2{X: 1}
 	a.sync(r.Snapshot(), r.Events(), stepSeconds)
-	d.Ops = d.Ops[:0]
+	d.Reset()
 	a.draw(d, 0.5, runView)
 	hasLine := false
 	for _, op := range d.Ops {
@@ -707,7 +707,7 @@ func TestEmbeddedEnvironmentArtAndFallback(t *testing.T) {
 	ar.draw(d, 1, runView)
 	groundSmooth := false
 	for _, op := range d.Ops {
-		if op.Kind == core.DrawImage && op.Image != nil && isGround(op.Image) && op.Sampling == core.ImageSamplingSmooth {
+		if op.Kind == core.DrawImage && isGround(d.Image(&op)) && op.Sampling == core.ImageSamplingSmooth {
 			groundSmooth = true
 			break
 		}
@@ -774,7 +774,7 @@ func TestBossTelegraphAndGloomwardenActionRows(t *testing.T) {
 			Telegraph: "ring", TelegraphProgress: 0.5, TelegraphLength: 68,
 		},
 	}, nil, stepSeconds)
-	d.Ops = d.Ops[:0]
+	d.Reset()
 	a.draw(d, 1, runView)
 	bossFrame, wardenFrame = "", ""
 	for _, s := range a.sheetSprites {
@@ -924,7 +924,7 @@ func TestSpriteFacingFlipsAndBoltRotation(t *testing.T) {
 		Keeper:  keeperPos,
 		Enemies: []EnemyView{{ID: 10, Kind: "Ash Mite", Pos: mitePos, Radius: 7}},
 	}, nil, stepSeconds)
-	d.Ops = d.Ops[:0]
+	d.Reset()
 	a.draw(d, 1, runView)
 	for _, s := range a.sheetSprites {
 		if s.Z == 4 && !s.FlipX {
@@ -938,7 +938,7 @@ func TestSpriteFacingFlipsAndBoltRotation(t *testing.T) {
 	// Confirm the stylized sheet batch rendered with smooth image sampling.
 	smoothed := false
 	for _, op := range d.Ops {
-		if (op.Kind == core.DrawAtlas || op.Kind == core.DrawImage) && op.Image != nil && !isGround(op.Image) && op.Sampling == core.ImageSamplingSmooth {
+		if src := d.Image(&op); (op.Kind == core.DrawAtlas || op.Kind == core.DrawImage) && src != nil && !isGround(src) && op.Sampling == core.ImageSamplingSmooth {
 			smoothed = true
 			break
 		}
@@ -972,7 +972,7 @@ func TestMissingSpritesAndIconsFallBackCleanly(t *testing.T) {
 	a.sync(r.Snapshot(), r.Events(), stepSeconds)
 	d := &core.Drawing{}
 	a.draw(d, 1, runView)
-	if got := countSprites(d.Ops); got < 3 {
+	if got := countSprites(d); got < 3 {
 		t.Fatalf("fallback frame drew %d sprites, want at least keeper and two enemies", got)
 	}
 	if len(a.sheetSprites) != 0 {
@@ -1133,7 +1133,7 @@ func TestQualityLimitsParticlesAndGlowLights(t *testing.T) {
 	}
 
 	a.setQuality(high)
-	d.Ops = d.Ops[:0]
+	d.Reset()
 	a.draw(d, 1, runView)
 	if got := len(a.lights); got <= low.maxGlowLights {
 		t.Fatalf("high quality emitted %d lights, want more than low cap (%d)", got, low.maxGlowLights)
@@ -1171,9 +1171,9 @@ func TestACrowdedFrameKeepsWithinTheCanvasImageCache(t *testing.T) {
 		drawCards(p, layoutCards(size, core.Edges{}, 3, true), st, 0)
 		seen, px := map[*image.RGBA]bool{}, 0
 		for _, op := range d.Ops {
-			if op.Image != nil && op.Image.Pixels != nil && !seen[op.Image.Pixels] {
-				seen[op.Image.Pixels] = true
-				px += op.Image.Pixels.Rect.Dx() * op.Image.Pixels.Rect.Dy()
+			if src := d.Image(&op); src != nil && src.Pixels != nil && !seen[src.Pixels] {
+				seen[src.Pixels] = true
+				px += src.Pixels.Rect.Dx() * src.Pixels.Rect.Dy()
 			}
 		}
 		if len(seen) > 8 || px > 1<<23 {
@@ -1214,7 +1214,7 @@ func BenchmarkArenaFrame(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		r.Step(stepTime, Controls{})
 		a.sync(r.Snapshot(), r.Events(), stepSeconds)
-		d.Ops = d.Ops[:0]
+		d.Reset()
 		a.draw(d, 0.5, runView)
 	}
 }
@@ -1276,7 +1276,7 @@ func BenchmarkWorstWave200Enemies(b *testing.B) {
 		r.phase = PhasePlaying
 		r.Step(stepTime, Controls{Move: Vec2{X: math.Cos(float64(i) * 0.05), Y: math.Sin(float64(i) * 0.05)}})
 		a.sync(r.Snapshot(), r.Events(), stepSeconds)
-		d.Ops = d.Ops[:0]
+		d.Reset()
 		a.draw(d, 0.5, runView)
 		motion.step(st, stepSeconds)
 		drawHUD(d, l, st, &motion, kit, a.art, tr, string(evstrings.EN), true, false)
@@ -1359,7 +1359,7 @@ func TestAWiderWindowShowsMoreOfTheArena(t *testing.T) {
 	}
 	cropped := false
 	for _, op := range d.Ops {
-		if op.Kind == core.DrawImage && op.Image != nil && isGround(op.Image) {
+		if op.Kind == core.DrawImage && isGround(d.Image(&op)) {
 			cropped = op.W == 630 && op.H == viewHeight
 		}
 	}

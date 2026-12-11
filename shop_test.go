@@ -207,13 +207,13 @@ func TestShopBuysByEveryInputAndTheNextRunTakesIt(t *testing.T) {
 	if got := app.Find("id:shop-balance").Props.Label; got != en.EmberBalance(1000) {
 		t.Fatalf("the balance reads %q", got)
 	}
-	ops := app.Find("id:arena").Ops
+	d := app.Find("id:arena").Drawing
 	for _, name := range []string{hudShopRow, hudShopRowFocused, hudEmberEmblem} {
-		if !drewHUDPiece(ops, g.hudArt, name) {
+		if !drewHUDPiece(d, g.hudArt, name) {
 			t.Fatalf("the shop did not draw %s", name)
 		}
 	}
-	if img, ok := g.art.cardIcon("banked-fire"); ok && !drewImage(ops, img) {
+	if img, ok := g.art.cardIcon("banked-fire"); ok && !drewImage(d, img) {
 		t.Fatal("the shop did not draw Banked Fire's icon")
 	}
 

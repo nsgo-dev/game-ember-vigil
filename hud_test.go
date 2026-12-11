@@ -11,38 +11,43 @@ import (
 	evstrings "me.oneo/embervigil/strings"
 )
 
-// drewImage reports whether ops draw img, the same decoded pixels.
-func drewImage(ops []core.DrawOp, img kitImage) bool {
-	return len(imageOps(ops, img)) > 0
+// drewImage reports whether d draws img, the same decoded pixels.
+func drewImage(d *core.Drawing, img kitImage) bool {
+	return len(imageOps(d, img)) > 0
 }
 
-// drewHUDPiece reports whether ops draw the kit's named piece, or true when the kit lacks it and the HUD falls back.
-func drewHUDPiece(ops []core.DrawOp, kit *hudArt, name string) bool {
+// drewHUDPiece reports whether d draws the kit's named piece, or true when the kit lacks it and the HUD falls back.
+func drewHUDPiece(d *core.Drawing, kit *hudArt, name string) bool {
 	img, ok := kit.image(name)
-	return !ok || drewImage(ops, img)
+	return !ok || drewImage(d, img)
 }
 
-// imageOps are the operations of ops that draw a part of img: its packed kit's image, from within img's place in it.
-func imageOps(ops []core.DrawOp, img kitImage) []core.DrawOp {
+// imageOps are the operations of d that draw a part of img: its packed kit's image, from within img's place in it.
+func imageOps(d *core.Drawing, img kitImage) []core.DrawOp {
 	var out []core.DrawOp
-	if img.src.Pixels == nil {
-		return nil
-	}
-	want := img.src.Pixels
-	for _, op := range ops {
-		if op.Kind != core.DrawImage || op.Image == nil || op.Image.Pixels == nil {
-			continue
-		}
-		// A test app hands back copies of the pixels it was given, so compare them by content.
-		got := op.Image.Pixels
-		if got != want && (got.Rect != want.Rect || !bytes.Equal(got.Pix, want.Pix)) {
-			continue
-		}
-		if op.X1 >= img.x && op.Y1 >= img.y && op.X1+op.X2 <= img.x+img.w+1e-3 && op.Y1+op.Y2 <= img.y+img.h+1e-3 {
+	for _, op := range d.Ops {
+		if drawsKitImage(d, &op, img) {
 			out = append(out, op)
 		}
 	}
 	return out
+}
+
+// drawsKitImage reports whether op, an operation of d, draws a part of img.
+func drawsKitImage(d *core.Drawing, op *core.DrawOp, img kitImage) bool {
+	if img.src.Pixels == nil || op.Kind != core.DrawImage {
+		return false
+	}
+	src := d.Image(op)
+	if src == nil || src.Pixels == nil {
+		return false
+	}
+	// A test app hands back copies of the pixels it was given, so compare them by content.
+	got, want := src.Pixels, img.src.Pixels
+	if got != want && (got.Rect != want.Rect || !bytes.Equal(got.Pix, want.Pix)) {
+		return false
+	}
+	return op.X1 >= img.x && op.Y1 >= img.y && op.X1+op.X2 <= img.x+img.w+1e-3 && op.Y1+op.Y2 <= img.y+img.h+1e-3
 }
 
 // testHUDState is a run seen by the HUD: health at 40 of 100, XP half full, Ember Bolt at level 2 and the Hollow King at three quarters.
@@ -68,12 +73,12 @@ func testHUDState() hudState {
 }
 
 // drawTestHUD draws st once with settled motion at a 1280×720 window.
-func drawTestHUD(st hudState, kit *hudArt) []core.DrawOp {
+func drawTestHUD(st hudState, kit *hudArt) *core.Drawing {
 	var m hudMotion
 	m.step(st, stepSeconds)
 	d := &core.Drawing{}
 	drawHUD(d, layoutHUD(core.Size{Width: 1280, Height: 720}, core.Edges{}), st, &m, kit, newArtFromFS(nil, nil), evstrings.For(evstrings.EN), string(evstrings.EN), true, false)
-	return d.Ops
+	return d
 }
 
 // TestHUDDrawsTheKitsFillsAtTheirValues checks that health, XP and the boss bar crop their fills to their values inside the README's active ranges, and that slots, pips, numerals and pause come from the kit.
@@ -91,10 +96,10 @@ func TestHUDDrawsTheKitsFillsAtTheirValues(t *testing.T) {
 		t.Fatal("the HUD kit's numerals did not load")
 	}
 	st := testHUDState()
-	ops := drawTestHUD(st, kit)
+	d := drawTestHUD(st, kit)
 
 	healthFill := kit.images[hudHealthFill]
-	fill := imageOps(ops, healthFill)
+	fill := imageOps(d, healthFill)
 	if len(fill) != 1 {
 		t.Fatalf("health fill drawn %d times, want once", len(fill))
 	}
@@ -102,34 +107,34 @@ func TestHUDDrawsTheKitsFillsAtTheirValues(t *testing.T) {
 	if op := fill[0]; math.Abs(float64(op.Y1-healthFill.y-float32(wantTop))) > 0.5 || math.Abs(float64(op.Y1-healthFill.y+op.Y2-healthFillBottom)) > 0.5 {
 		t.Fatalf("health fill crops rows %v..%v, want %v..%v for 40%%", op.Y1-healthFill.y, op.Y1-healthFill.y+op.Y2, wantTop, healthFillBottom)
 	}
-	xp := imageOps(ops, kit.images[hudXPFill])
+	xp := imageOps(d, kit.images[hudXPFill])
 	if len(xp) != 1 || xp[0].X1-kit.images[hudXPFill].x != xpFillLeft || math.Abs(float64(xp[0].X2-(xpFillRight-xpFillLeft)*0.5)) > 0.5 {
 		t.Fatalf("xp fill ops %+v, want one crop of half the trough from x %d", xp, xpFillLeft)
 	}
-	boss := imageOps(ops, kit.images[hudBossFill])
+	boss := imageOps(d, kit.images[hudBossFill])
 	if len(boss) != 1 || boss[0].X1-kit.images[hudBossFill].x != bossFillLeft || math.Abs(float64(boss[0].X2-(bossFillRight-bossFillLeft)*0.75)) > 0.5 {
 		t.Fatalf("boss fill ops %+v, want one crop of three quarters of the trough from x %d", boss, bossFillLeft)
 	}
-	if !drewImage(ops, kit.images[hudBossFrame]) {
+	if !drewImage(d, kit.images[hudBossFrame]) {
 		t.Fatal("the boss frame was not drawn")
 	}
-	if got := len(imageOps(ops, kit.images[hudSlotFilled])); got != 1 {
+	if got := len(imageOps(d, kit.images[hudSlotFilled])); got != 1 {
 		t.Fatalf("filled slots drawn %d, want 1", got)
 	}
-	if got := len(imageOps(ops, kit.images[hudSlotEmpty])); got != maxHUDWeapons-1 {
+	if got := len(imageOps(d, kit.images[hudSlotEmpty])); got != maxHUDWeapons-1 {
 		t.Fatalf("empty slots drawn %d, want %d", got, maxHUDWeapons-1)
 	}
-	if lit, unlit := len(imageOps(ops, kit.images[hudPipLit])), len(imageOps(ops, kit.images[hudPipUnlit])); lit != 2 || unlit != 3 {
+	if lit, unlit := len(imageOps(d, kit.images[hudPipLit])), len(imageOps(d, kit.images[hudPipUnlit])); lit != 2 || unlit != 3 {
 		t.Fatalf("pips lit %d and unlit %d, want 2 and 3", lit, unlit)
 	}
-	if !drewImage(ops, kit.digits[3]) || !drewImage(ops, kit.colon) || !drewImage(ops, kit.times) {
+	if !drewImage(d, kit.digits[3]) || !drewImage(d, kit.colon) || !drewImage(d, kit.times) {
 		t.Fatal("the timer and kills were not drawn in painted numerals")
 	}
-	if !drewImage(ops, kit.images[hudPause]) {
+	if !drewImage(d, kit.images[hudPause]) {
 		t.Fatal("the pause button was not drawn while playing")
 	}
 	text := false
-	for _, op := range ops {
+	for _, op := range d.Ops {
 		if op.Kind == core.DrawFillText && op.Text == "Hollow King · Phase I" {
 			text = true
 		}
@@ -141,11 +146,11 @@ func TestHUDDrawsTheKitsFillsAtTheirValues(t *testing.T) {
 	// A maxed weapon takes the gilded slot, and a level-up hides pause.
 	st.weapons[0].level = 5
 	st.phase = PhaseLevelUp
-	ops = drawTestHUD(st, kit)
-	if !drewImage(ops, kit.images[hudSlotMaxed]) {
+	d = drawTestHUD(st, kit)
+	if !drewImage(d, kit.images[hudSlotMaxed]) {
 		t.Fatal("a maxed weapon did not take the gilded slot")
 	}
-	if drewImage(ops, kit.images[hudPause]) {
+	if drewImage(d, kit.images[hudPause]) {
 		t.Fatal("pause was drawn while a level-up waits")
 	}
 }
@@ -153,13 +158,13 @@ func TestHUDDrawsTheKitsFillsAtTheirValues(t *testing.T) {
 // TestHUDFallsBackWithoutTheKit checks that a HUD with no kit draws procedurally, with canvas text for its numbers, and that one missing piece falls back alone.
 func TestHUDFallsBackWithoutTheKit(t *testing.T) {
 	kit := newHUDArt(fstest.MapFS{})
-	ops := drawTestHUD(testHUDState(), kit)
+	d := drawTestHUD(testHUDState(), kit)
 	fills, texts := 0, 0
-	for _, op := range ops {
+	for _, op := range d.Ops {
 		switch op.Kind {
 		case core.DrawImage:
-			if op.Image != nil && op.Image.Pixels != nil && op.Image.Pixels.Bounds().Dx() > 64 {
-				t.Fatalf("the HUD drew an image %v without its kit", op.Image.Pixels.Bounds())
+			if src := d.Image(&op); src != nil && src.Pixels != nil && src.Pixels.Bounds().Dx() > 64 {
+				t.Fatalf("the HUD drew an image %v without its kit", src.Pixels.Bounds())
 			}
 		case core.DrawFill:
 			fills++
@@ -185,11 +190,11 @@ func TestHUDFallsBackWithoutTheKit(t *testing.T) {
 		partial["assets/hud/"+name+".png"] = &fstest.MapFile{Data: raw}
 	}
 	kit = newHUDArt(partial)
-	ops = drawTestHUD(testHUDState(), kit)
-	if drewImage(ops, kit.images[hudHealthFrame]) {
+	d = drawTestHUD(testHUDState(), kit)
+	if drewImage(d, kit.images[hudHealthFrame]) {
 		t.Fatal("the lantern frame was drawn without its fill")
 	}
-	if !drewImage(ops, kit.images[hudXPFrame]) {
+	if !drewImage(d, kit.images[hudXPFrame]) {
 		t.Fatal("a missing health fill took the XP strip with it")
 	}
 }
@@ -291,7 +296,7 @@ func TestCanvasPauseTakesMouseKeyboardAndGamepad(t *testing.T) {
 	if g.phase.Get() != phaseArena {
 		t.Fatalf("a click in the arena's middle moved to %v, want the arena", g.phase.Get())
 	}
-	if !drewHUDPiece(app.Find("id:arena").Ops, g.hudArt, hudPause) {
+	if !drewHUDPiece(app.Find("id:arena").Drawing, g.hudArt, hudPause) {
 		t.Fatal("the arena canvas did not draw the pause button")
 	}
 	pressPause(t, app, g)
