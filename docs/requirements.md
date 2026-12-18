@@ -48,17 +48,17 @@ The first version does not include:
 
 ## Constraints
 
-- Go 1.27, NSGo v0.3.4 and the `nsgo-dev/game` version pinned in `go.mod`; no cgo.
+- Go 1.27 and the NSGo and `nsgo-dev/game` versions pinned in `go.mod`; no cgo.
 - All tuning lives in versioned YAML under `data/`, refuses unknown fields and is canonical on save.
 - Image assets live under `assets/` (app icon, title key art, uniform-grid transparent PNG sprite sheets, arena environment tiles/props and card icons); lightweight particles stay generated in code, and procedural fallback keeps the game runnable without every asset.
 - Lighting and darkness must preserve full-screen readability of the forest floor, keeper, enemies and projectiles.
 - The same seed and controls replay the same run on every platform.
 - Every change keeps `go tool nsgo test ./...` and `go tool nsgo check -target macos,windows,linux,web` passing.
-- No CI is added unless the user asks for it.
+- No CI beyond the Pages and Release workflows is added unless the user asks for it.
 
 ## Assumptions
 
-- The working title is Ember Vigil, the app ID `me.oneo.embervigil` and the module `me.oneo/embervigil`. The repository stays `oneo-me/test-game-2` until the user renames it.
+- The working title is Ember Vigil, the app ID `me.oneo.embervigil` and the module `me.oneo/embervigil`. The repository is `nsgo-dev/game-ember-vigil`.
 - Desktop comes first; touch input and the web build ship with the first version, mobile store builds later.
 - Audio uses the CC0 placeholder pack until a custom set exists.
 - The app icon, title key art, stylized 2D sprite sheets, arena environment art and card icons are drawn by 彩叶 in the ash-and-ember palette.
@@ -73,4 +73,4 @@ The first version is done when a player can:
 - Play with a keyboard, a gamepad or touch, in English or Simplified Chinese.
 - Run the game on macOS, Windows, Linux and the web from the documented commands.
 
-It is also done when the tests and cross-target checks pass, the same seed replays the same run, the game holds its frame budget, and no CI workflow was added.
+It is also done when the tests and cross-target checks pass, the same seed replays the same run, and the game holds its frame budget.

@@ -2,18 +2,21 @@
 
 <p align="center">
   <strong>English</strong> |
-  <a href="README.zh-CN.md">简体中文</a>
+  <a href="docs/readme/README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/oneo-me"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-oneo--me-181717?logo=github&logoColor=white"></a>
-  <a href="https://oneo.me"><img alt="Blog" src="https://img.shields.io/badge/Blog-oneo.me-0969da"></a>
-  <a href="https://x.com/oneo666"><img alt="X" src="https://img.shields.io/badge/X-%40oneo666-000000?logo=x&logoColor=white"></a>
-  <a href="https://github.com/sponsors/oneo-me"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white"></a>
+  <a href="https://github.com/nsgo-dev/game-ember-vigil/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/nsgo-dev/game-ember-vigil"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
 <p align="center">
-  A twelve-minute survivors-like 2D game: keep the last ember alive in an ash-choked forest, burn the shadows that come for it, and survive until dawn. Built in Go with <a href="https://github.com/nsgo-dev/nsgo">NSGo</a> and <a href="https://github.com/nsgo-dev/game">nsgo-dev/game</a>.
+  <a href="https://nsgo.dev"><img alt="Website" src="https://img.shields.io/badge/Website-nsgo.dev-0969da"></a>
+  <a href="https://nsgo.dev/sponsors/"><img alt="Sponsors" src="https://img.shields.io/badge/Sponsors-nsgo.dev-ea4aaa?logo=githubsponsors&logoColor=white"></a>
+</p>
+
+<p align="center">
+  A twelve-minute survivors-like 2D game: keep the last ember alive in an ash-choked forest, burn the shadows that come for it, and survive until dawn. Built in Go with <a href="https://github.com/nsgo-dev/nsgo">NSGo</a> and <a href="https://github.com/nsgo-dev/nsgo-game">nsgo-dev/game</a>.
 </p>
 
 <p align="center">
@@ -31,7 +34,7 @@
 - Embers paid by every run and spent in a shop of small permanent bonuses, including redraws of the level-up cards; embers, records and settings kept between sessions.
 - Builds for macOS, Windows, Linux and the web.
 
-The first version is complete; see the [roadmap](docs/roadmap.md) for what each milestone delivered and what comes later.
+Planned work and known gaps are tracked in [GitHub Issues](https://github.com/nsgo-dev/game-ember-vigil/issues).
 
 ## Install
 
@@ -76,9 +79,9 @@ go tool nsgo test ./...
 go tool nsgo check -target macos,windows,linux,web
 ```
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing code, [docs/requirements.md](docs/requirements.md) for the first version's scope, and [docs/roadmap.md](docs/roadmap.md) for the milestones. Agents also read [AGENTS.md](AGENTS.md).
+Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing code, [docs/requirements.md](docs/requirements.md) for the first version's scope, and [docs/meta-progression.md](docs/meta-progression.md) for the progression design. Agents also read [AGENTS.md](AGENTS.md).
 
-Every push to `main` publishes the web version to GitHub Pages through [`pages.yml`](.github/workflows/pages.yml), once the repository's Pages source is GitHub Actions. To release a version, set it as `version` in `nsgo.yaml` and `appVersion` in `game.yaml`, move the Unreleased notes of [CHANGELOG.md](CHANGELOG.md) under a `## [<version>] - <date>` heading, and push the tag `v<version>`, such as `v0.1.0`. [`release.yml`](.github/workflows/release.yml) then tests the tagged commit, builds signed packages for macOS, Windows and Linux, and publishes them as a GitHub release with that section as its notes.
+Every push to `main` publishes the web version to GitHub Pages through [`pages.yml`](.github/workflows/pages.yml), once the repository's Pages source is GitHub Actions. To release a version, set it as `version` in `nsgo.yaml` and `appVersion` in `game.yaml`, rewrite [CHANGELOG.md](CHANGELOG.md) as a `## [<version>] - <date>` section from the fragments in [`changelog.d/`](changelog.d/README.md) and delete them, and push the tag `v<version>`, such as `v0.1.0`. [`release.yml`](.github/workflows/release.yml) then tests the tagged commit, builds signed packages for macOS, Windows and Linux, and publishes them as a GitHub release with that section as its notes.
 
 ## License
 
