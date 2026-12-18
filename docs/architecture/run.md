@@ -58,7 +58,9 @@ At 12:00 the director stops normal spawns, clears space and spawns the Hollow Ki
 
 `upgrades.go` owns four weapon slots and four passive slots. The starter Ember Bolt fills one weapon slot at the start. The offer pool is every owned weapon and passive below level five plus every new weapon or passive that still fits a slot. A weapon whose `unlock` names an entry in `data/progression.yaml` stays out of the pool until the shell passes that id to `UnlockWeapons` before the first step; a replay must pass the same ids.
 
-Three distinct cards are drawn from the pool on the offer stream. If fewer than three remain, the rest are healing cards, up to the limit the run's tier sets. `Redraw` spends one of the run's redraws on a new hand from the same stream, putting the cards it replaces after the rest of the pool so they return only when nothing else is left. Applying a card raises a level and recomputes one derived stat block: damage, cooldown, area, move speed, max health, regeneration, pickup radius and XP gain. Weapons read the block every step instead of caching a modified copy.
+Three distinct cards are drawn from the pool on the offer stream. If fewer than three remain, the rest are healing cards, up to the limit the run's tier sets. `Redraw` spends one of the run's redraws on a new hand from the same stream, putting the cards it replaces after the rest of the pool so they return only when nothing else is left.
+
+Applying a card raises a level and recomputes one derived stat block: damage, cooldown, area, move speed, max health, regeneration, pickup radius and XP gain. Weapons read the block every step instead of caching a modified copy.
 
 ## Finds
 
@@ -66,27 +68,41 @@ Three distinct cards are drawn from the pool on the offer stream. If fewer than 
 
 ## Spark Chain and Ash Censer
 
-`weapons.go` holds the two weapons a run unlocks. Spark Chain strikes the nearest living foe in `range` and leaps to the nearest foe it has not struck within `jumpRange`, striking the level's `count` foes in all; the hits land in the step it casts, and the snapshot's `Arcs` keep each leap for `duration` so the arena can draw it. Ash Censer picks, among the foes in `range`, the one whose burst would catch the most foes, and flies `flight` seconds to where it stood; the snapshot's `Censers` show it in flight. It then bursts with the level's damage, knockback and radius and leaves a fire patch `fireRadius` of the burst wide that burns `fireDamage` of it each `tick`. A censer carries the stats it was thrown with.
+`weapons.go` holds the two weapons a run unlocks. Spark Chain strikes the nearest living foe in `range` and leaps to the nearest foe it has not struck within `jumpRange`, striking the level's `count` foes in all; the hits land in the step it casts, and the snapshot's `Arcs` keep each leap for `duration` so the arena can draw it.
+
+Ash Censer picks, among the foes in `range`, the one whose burst would catch the most foes, and flies `flight` seconds to where it stood; the snapshot's `Censers` show it in flight. It then bursts with the level's damage, knockback and radius and leaves a fire patch `fireRadius` of the burst wide that burns `fireDamage` of it each `tick`. A censer carries the stats it was thrown with.
 
 ## Chests and evolution
 
-An enemy marked `chest` in `data/enemies.yaml` (the Gloomwarden) drops a chest inside the field. Walking over one opens it and moves the run to `PhaseChest`, which holds the world still for the chest's `hold` in `data/run.yaml` while the shell plays the flourish; the run clock stops as it does for cards. The chest evolves the first weapon, in data order, that is at its last level, held with the passive its `evolution` names and not yet evolved, but only after the shell calls `EnableEvolution`, which it does once the first win has unlocked `evolution`; a replay must call it the same way. Otherwise the hold ends in a free level-up card that spends no XP. Every chest pays its embers.
+An enemy marked `chest` in `data/enemies.yaml` (the Gloomwarden) drops a chest inside the field. Walking over one opens it and moves the run to `PhaseChest`, which holds the world still for the chest's `hold` in `data/run.yaml` while the shell plays the flourish; the run clock stops as it does for cards.
 
-An evolution keeps the weapon's last level and adds its own behaviour from `data/weapons.yaml`: Starfall Volley splits each bolt into small shots on hit, Sun Ring burns a whole band at the halo's orbit, Wildfire Path drops patches to the sides and merges wild patches that touch while the circle around both stays within `maxRadius`, Dawn Bell stuns struck foes (never the Hollow King) and heals the keeper, Ember Storm forks from every foe the spark strikes to `fork` more nearby foes that leap no further (at most `maxChainHits` a cast), and Pyre Censer, once it lands, pulls foes (never the Hollow King) and embers within `pullRadius` toward its centre for `pull` seconds before it bursts. `Evolutions()` lists the recipes a run made; the shell records each one in the collection as `EventEvolve` reports it.
+The chest evolves the first weapon, in data order, that is at its last level, held with the passive its `evolution` names and not yet evolved, but only after the shell calls `EnableEvolution`, which it does once the first win has unlocked `evolution`; a replay must call it the same way. Otherwise the hold ends in a free level-up card that spends no XP. Every chest pays its embers.
+
+An evolution keeps the weapon's last level and adds its own behaviour from `data/weapons.yaml`.
+
+Starfall Volley splits each bolt into small shots on hit, Sun Ring burns a whole band at the halo's orbit, Wildfire Path drops patches to the sides and merges wild patches that touch while the circle around both stays within `maxRadius`, Dawn Bell stuns struck foes (never the Hollow King) and heals the keeper, Ember Storm forks from every foe the spark strikes to `fork` more nearby foes that leap no further (at most `maxChainHits` a cast), and Pyre Censer, once it lands, pulls foes (never the Hollow King) and embers within `pullRadius` toward its centre for `pull` seconds before it bursts.
+
+`Evolutions()` lists the recipes a run made; the shell records each one in the collection as `EventEvolve` reports it.
 
 The balance bot plays tier 1 with and without evolution; `bot_test.go` holds the plain bot within 2 to 5 wins on seeds 1–10, the evolved bot between that and 7, and evolved fights at least 10% shorter on the seeds both won. Its evolved bot also unlocks Spark Chain and Ash Censer, which were tuned to add choice rather than power, as [the design](../meta-progression.md) records.
 
 ## The ember shop
 
-`data/progression.yaml` lists the shop's items, each adding its `amount` per level to a stat the passives use or to the redraws, and the cost of each level. `SetShop` hands the run the levels the progression holds before the first step; a replay must pass the same ones. The levels add to the passives in `recomputeStats`, after which the keeper starts at full health, and give `Redraws` in the snapshot. A tier's `shop` rule in `data/tiers.yaml` could multiply the bonuses, rounding redraws down; no tier uses it, as players should keep what they bought. Buying is `buyShopItem` in `save.go`, a pure rule on the progression; the shell saves after each sale.
+`data/progression.yaml` lists the shop's items, each adding its `amount` per level to a stat the passives use or to the redraws, and the cost of each level. `SetShop` hands the run the levels the progression holds before the first step; a replay must pass the same ones. The levels add to the passives in `recomputeStats`, after which the keeper starts at full health, and give `Redraws` in the snapshot.
+
+A tier's `shop` rule in `data/tiers.yaml` could multiply the bonuses, rounding redraws down; no tier uses it, as players should keep what they bought. Buying is `buyShopItem` in `save.go`, a pure rule on the progression; the shell saves after each sale.
 
 ## Payout and unlocks
 
-A finished run reports what it earned without touching storage. `Payout()` counts whole minutes survived, whole hundreds of kills, chests opened and a win at the rates in `data/progression.yaml`, multiplied by 1 + `tierBonus` for each step the run's Long Night tier is above 1. `Unlocks()` lists the unlocks whose every condition (kills, elites defeated, a win) the run met: `evolution` for a win, `spark-chain` for 5000 kills and `ash-censer` for seven elites, which only a tier with an added elite holds. The shell adds both to the progression save and names only the unlocks that are new.
+A finished run reports what it earned without touching storage. `Payout()` counts whole minutes survived, whole hundreds of kills, chests opened and a win at the rates in `data/progression.yaml`, multiplied by 1 + `tierBonus` for each step the run's Long Night tier is above 1.
+
+`Unlocks()` lists the unlocks whose every condition (kills, elites defeated, a win) the run met: `evolution` for a win, `spark-chain` for 5000 kills and `ash-censer` for seven elites, which only a tier with an added elite holds. The shell adds both to the progression save and names only the unlocks that are new.
 
 ## Long Night tiers
 
-`data/tiers.yaml` lists the rule each tier above 1 adds; tier 1 is the base run. `NewRun` folds the rules of tiers 2 to its tier into one `tierRules` once, so the step reads plain multipliers and lists instead of asking which tier it is, and a tier's numbers never live in code. The fold merges a tier's elites into the waves' in time order, multiplies the light (the ember pull), the sight (the snapshot's `Sight`, the spawn ring and the view the director stays outside), regeneration, foe speed, health and damage, keeps the fewest healing cards an offer may hold, and adds the seconds the Hollow King comes early. Shadow zones and the Hollow King's volley are the only state a tier adds; both live in `tiers.go`. An offer that runs out of upgrades on a tier that limits healing cards is shorter than three, so the shell counts the cards it shows.
+`data/tiers.yaml` lists the rule each tier above 1 adds; tier 1 is the base run. `NewRun` folds the rules of tiers 2 to its tier into one `tierRules` once, so the step reads plain multipliers and lists instead of asking which tier it is, and a tier's numbers never live in code.
+
+The fold merges a tier's elites into the waves' in time order, multiplies the light (the ember pull), the sight (the snapshot's `Sight`, the spawn ring and the view the director stays outside), regeneration, foe speed, health and damage, keeps the fewest healing cards an offer may hold, and adds the seconds the Hollow King comes early. Shadow zones and the Hollow King's volley are the only state a tier adds; both live in `tiers.go`. An offer that runs out of upgrades on a tier that limits healing cards is shorter than three, so the shell counts the cards it shows.
 
 The rule numbers and the foe health and damage multipliers are set with the balance bot; [the design](../meta-progression.md) records the win rates they give.
 

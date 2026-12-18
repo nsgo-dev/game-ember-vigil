@@ -12,12 +12,11 @@ A twelve-minute survivors-like 2D game in Go with NSGo and nsgo-dev/game. Read [
 
 ## Working with the user
 
-- Do not create sub-Agents or Git worktrees; work in the current checkout.
-- Claim an issue by assigning it to the user, pushing an empty commit and opening a draft PR that names it, before implementing.
 - Ask before renaming the repository or changing its settings.
 - Commit, push or open pull requests only when the user asks; the request that starts an issue task covers its branch and pull request.
-- Write issue titles and bodies in English.
-- Test on the user's Linux machine (`ssh linux`) and Windows machine (`ssh pc`) when a change needs them.
+- A request to publish a named version covers its release commit, tag and pushes; preparing a release or editing documents does not.
+- Confirm with the user before settling one of the open questions in [docs/meta-progression.md](docs/meta-progression.md).
+- Test on Linux and Windows machines when a change needs them.
 
 ## Verification
 
@@ -27,8 +26,10 @@ A twelve-minute survivors-like 2D game in Go with NSGo and nsgo-dev/game. Read [
 ## Documentation
 
 - Update a document only when a fact its reader needs changes.
-- Write only what code and comments cannot show: purpose, boundaries and reasons.
-- Keep each document within its budget; trim it before handing off when it is over.
-- Keep `README.md` and `README.zh-CN.md` equivalent; everything else, including code comments, is English.
-- Record user-visible outcomes as one-clause `Unreleased` bullets in `CHANGELOG.md`, crediting each pull request's author. A release moves them under its version, whose section the Release workflow publishes as the notes.
+- Write only what code and comments cannot show: purpose, boundaries and reasons, not names, fields, defaults or step-by-step behavior.
+- Keep each document within its budget; check its size after editing and trim it before handing off when it is over.
+- Keep `README.md` and `docs/readme/README.zh-CN.md` equivalent; everything else, including code comments, is English.
+- Record user-visible outcomes in `changelog.d/` fragments, as [its README](changelog.d/README.md) says, never directly in `CHANGELOG.md`.
+- A release rewrites `CHANGELOG.md` from the fragments as one section, which the Release workflow publishes as the notes.
+- Track planned work and gaps in GitHub Issues, not in a roadmap file.
 - Repair documents you touch; link to the owner of a fact instead of repeating it.
