@@ -11,7 +11,8 @@ icon:
   png: assets/Icon.png        # a square PNG, 1024 pixels wide
 
 # The public key of the organization's NSGO_UPDATES_KEY secret, with which the
-# release workflow signs the appcasts installed copies update from.
+# release workflow signs the update manifest installed copies update from, and
+# the appcasts that copies built with NSGo 0.6, such as 0.1.0, still read.
 updates:
   key: 8+lMn9ixDn7sbqoWxwRKQDGiZ6wwtfjRXos/4GQNURk=
 

@@ -2,9 +2,9 @@
 # version in nsgo.yaml and appVersion in game.yaml, and CHANGELOG.md must hold
 # a "## [<version>]" section, which becomes the release's notes and the update
 # prompts' text. The workflow tests the tagged commit and builds signed
-# packages for macOS, Windows and Linux from it; the release stays a
-# draft until every file is uploaded, so releases/latest/download never misses
-# an appcast.
+# packages for macOS, Windows and Linux from it, merges their update
+# manifests into one and checks it; the release stays a draft until every file
+# is uploaded, so releases/latest/download never misses an update feed.
 #
 # Signing uses the organization's secrets:
 # - macOS: the Developer ID certificate in MACOS_CERTIFICATE (base64 PKCS#12)
@@ -15,7 +15,8 @@
 #   (github.com/Le-Syl21/ssign, built from a pinned commit), with the
 #   authenticator's TOTP URI in CERTUM_OTP.
 # - Updates: NSGO_UPDATES_KEY, whose public key is nsgo.yaml's updates.key,
-#   signs the appcasts installed copies read from the latest release.
+#   signs nsgo-update.yaml, which installed copies read from the latest
+#   release, and the appcasts copies built with NSGo 0.6 still read.
 name: Release
 
 on:
@@ -292,10 +293,12 @@ jobs:
             grep -q "Timestamp time:" <<<"$out" || { echo "::error::${file#"$RUNNER_TEMP"/packages/} carries no timestamp"; exit 1; }
             echo "signed: ${file#"$RUNNER_TEMP"/packages/}"
           done
-      # The row's packages with their checksums and each target's signed
-      # appcast, and on the macOS row the install scripts.
+      # The row's packages with their checksums, each target's signed appcast,
+      # the row's signed update manifest (and any notes file it pins), and on
+      # the macOS row the install scripts.
       - name: Collect the packages
         env:
+          NAME: ${{ matrix.name }}
           TARGETS: ${{ matrix.targets }}
           FILES: ${{ matrix.files }}
           SCRIPTS: ${{ matrix.scripts && 'true' || '' }}
@@ -314,6 +317,11 @@ jobs:
             [ -f "$appcast" ] && grep -q 'sparkle:edSignature=' "$appcast" || { echo "::error::nsgo build made no signed $appcast"; exit 1; }
             cp -- "$appcast" "$out/"
             [ ! -f "$appcast.sha256" ] || cp -- "$appcast.sha256" "$out/"
+          done
+          grep -q '^signatures:' nsgo-update.yaml || { echo "::error::nsgo build made no signed nsgo-update.yaml"; exit 1; }
+          cp -- nsgo-update.yaml "$out/nsgo-update-${NAME,,}.yaml"
+          for notes in nsgo-update-notes-*.md; do
+            [ ! -f "$notes" ] || cp -- "$notes" "$out/"
           done
           if [ -n "$SCRIPTS" ]; then
             [ -f install.sh ] && [ -f install.ps1 ] || { echo "::error::nsgo build made no install.sh or install.ps1"; exit 1; }
@@ -349,24 +357,48 @@ jobs:
       TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
       - uses: actions/download-artifact@v4
         with:
           name: release-notes
           path: ${{ runner.temp }}
+      # nsgo publish preflight reads the packages from <output>/releases.
       - uses: actions/download-artifact@v4
         with:
           pattern: packages-*
           merge-multiple: true
-          path: ${{ runner.temp }}/assets
+          path: ${{ runner.temp }}/release/releases
       # The package jobs took the checksums from the files nsgo build made, so
       # this catches a package changed on its way here.
       - name: Check the checksums
-        working-directory: ${{ runner.temp }}/assets
+        working-directory: ${{ runner.temp }}/release/releases
         run: |
           set -euo pipefail
           for sum in *.sha256; do
             sha256sum --check --strict "$sum"
           done
+      # Each package row signed a manifest of its own targets; installed copies
+      # read one, so they are merged and signed again, then the whole release
+      # is checked against nsgo.yaml and updates.key.
+      - name: Merge and check the update manifest
+        env:
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
+        run: |
+          set -euo pipefail
+          go build -o "$RUNNER_TEMP/nsgo" github.com/nsgo-dev/nsgo/cmd/nsgo
+          (
+            cd "$RUNNER_TEMP/release/releases"
+            mv nsgo-update-macos.yaml nsgo-update.yaml
+            "$RUNNER_TEMP/nsgo" sign updates nsgo-update-windows.yaml nsgo-update-linux.yaml
+            rm nsgo-update-windows.yaml nsgo-update-linux.yaml
+          )
+          "$RUNNER_TEMP/nsgo" publish preflight updates -version "$VERSION" -output "$RUNNER_TEMP/release" \
+            -target macos_arm64,macos_x64,windows_x64,windows_arm64,linux_x64,linux_arm64
       - name: Write the release's notes
         run: |
           set -euo pipefail
@@ -391,15 +423,15 @@ jobs:
             cat "$RUNNER_TEMP/notes.md"
           } > "$RUNNER_TEMP/body.md"
       # GitHub lists a release's assets in the order they were uploaded: the
-      # install scripts and packages first, then the appcasts and checksums.
+      # install scripts and packages first, then the update feeds and checksums.
       # The release stays a draft until all are there.
       - name: Publish the release
-        working-directory: ${{ runner.temp }}/assets
+        working-directory: ${{ runner.temp }}/release/releases
         run: |
           set -euo pipefail
           order() {
             for pattern in 'install.sh' 'install.ps1' '*.dmg' '*-setup.exe' '*.AppImage' '*.AppImage.zsync' '*.deb' '*.pkg.tar.gz' \
-              'appcast-*.xml' '*.sha256'; do
+              'nsgo-update.yaml' 'nsgo-update-notes-*.md' 'appcast-*.xml' '*.sha256'; do
               find . -maxdepth 1 -type f -name "$pattern" | sort
             done
           }
