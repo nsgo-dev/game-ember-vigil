@@ -55,7 +55,7 @@ Three save slots live in `core.Storage`: settings (volumes, language, quality, s
 
 A save without a progression slot starts it empty. When a run ends, the run reports its payout and the unlocks it met, and the shell adds them to the progression and saves it once; a recipe a run makes, and a shop level bought, is saved at once. A run evolves weapons only when the shell enables it, after the evolution unlock, and offers a weapon `data/weapons.yaml` locks only once the shell names its unlock. A run is not saved: closing the app ends it.
 
-There is no account or cloud state. The network traffic is the usage statistics, a pageview on launch and on each run, an event when a run ends and a heartbeat each minute of play, which the settings turn off and builds of `nsgo dev`, tests and local web servers never send; and, in installed release builds, NSGo's check of the latest GitHub release's appcast for an update.
+There is no account or cloud state. The network traffic is the usage statistics, a pageview on launch and on each run, an event when a run ends and a heartbeat each minute of play, which the settings turn off and builds of `nsgo dev`, tests and local web servers never send; and, in installed release builds, NSGo's check of the latest GitHub release's update manifest.
 
 ## Verification
 
