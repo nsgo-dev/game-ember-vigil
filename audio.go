@@ -3,8 +3,8 @@ package main
 import (
 	"time"
 
-	"github.com/nsgo-dev/game/pkg/placeholder"
-	"github.com/nsgo-dev/game/pkg/sound"
+	"github.com/nsgo-dev/nsgo-game/pkg/placeholder"
+	"github.com/nsgo-dev/nsgo-game/pkg/sound"
 	"github.com/nsgo-dev/nsgo/audio"
 	"github.com/nsgo-dev/nsgo/core"
 )
@@ -85,7 +85,7 @@ type cueSpec struct {
 	cooldown time.Duration
 }
 
-// cueSpecs defines every sound cue using the nsgo-dev/game CC0 placeholder pack
+// cueSpecs defines every sound cue using the nsgo-dev/nsgo-game CC0 placeholder pack
 // ("Placeholder art and sound: NSGo Game contributors, CC0").
 var cueSpecs = [cueCount]cueSpec{
 	cueShoot:      {asset: "shoot", group: audioGroupSFX, limit: 4, volume: 0.42, rate: 1.05, cooldown: 55 * time.Millisecond},
