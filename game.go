@@ -5,9 +5,9 @@ import (
 	"math"
 	"time"
 
-	"github.com/nsgo-dev/game/pkg/gameloop"
-	"github.com/nsgo-dev/game/pkg/input"
-	"github.com/nsgo-dev/game/pkg/quality"
+	"github.com/nsgo-dev/nsgo-game/pkg/gameloop"
+	"github.com/nsgo-dev/nsgo-game/pkg/input"
+	"github.com/nsgo-dev/nsgo-game/pkg/quality"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 	evstrings "me.oneo/embervigil/strings"

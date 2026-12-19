@@ -35,7 +35,7 @@ Ember Vigil is an NSGo app with one fixed-step game loop. A run is simulated hea
 - The ground is painted once per run from its seed.
 - One canvas draws the title or the world and, at the canvas's real size, the HUD and the in-run overlays. Invisible native views above it take the presses. Both read run snapshots through a signal instead of polling the simulation.
 - A seed plus a list of controls replays a run. The map, spawns, offers and drops all derive from the run's streams.
-- Pin `nsgo-dev/game` and `nsgo-dev/nsgo`; upgrade both in a change of its own after the tests pass. No cgo and no hand-written C.
+- Pin `nsgo-dev/nsgo-game` and `nsgo-dev/nsgo`; upgrade both in a change of its own after the tests pass. No cgo and no hand-written C.
 
 ## Core flows
 

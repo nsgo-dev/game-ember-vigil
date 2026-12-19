@@ -1,6 +1,6 @@
 # Ember Vigil
 
-A twelve-minute survivors-like 2D game in Go with NSGo and nsgo-dev/game. Read [ARCHITECTURE.md](ARCHITECTURE.md) before coding, then the relevant subject.
+A twelve-minute survivors-like 2D game in Go with NSGo and nsgo-dev/nsgo-game. Read [ARCHITECTURE.md](ARCHITECTURE.md) before coding, then the relevant subject.
 
 ## Principles
 

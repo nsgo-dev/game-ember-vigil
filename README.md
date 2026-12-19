@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  A twelve-minute survivors-like 2D game: keep the last ember alive in an ash-choked forest, burn the shadows that come for it, and survive until dawn. Built in Go with <a href="https://github.com/nsgo-dev/nsgo">NSGo</a> and <a href="https://github.com/nsgo-dev/nsgo-game">nsgo-dev/game</a>.
+  A twelve-minute survivors-like 2D game: keep the last ember alive in an ash-choked forest, burn the shadows that come for it, and survive until dawn. Built in Go with <a href="https://github.com/nsgo-dev/nsgo">NSGo</a> and <a href="https://github.com/nsgo-dev/nsgo-game">nsgo-dev/nsgo-game</a>.
 </p>
 
 <p align="center">
@@ -85,4 +85,4 @@ Every push to `main` publishes the web version to GitHub Pages through [`pages.y
 
 ## License
 
-Ember Vigil is released under the [MIT License](LICENSE). Placeholder audio uses the `nsgo-dev/game` placeholder pack (Placeholder art and sound: NSGo Game contributors, CC0).
+Ember Vigil is released under the [MIT License](LICENSE). Placeholder audio uses the `nsgo-dev/nsgo-game` placeholder pack (Placeholder art and sound: NSGo Game contributors, CC0).

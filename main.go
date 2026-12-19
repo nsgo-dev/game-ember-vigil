@@ -1,4 +1,4 @@
-// Command embervigil is Ember Vigil, a twelve-minute survivors-like game built with NSGo and nsgo-dev/game.
+// Command embervigil is Ember Vigil, a twelve-minute survivors-like game built with NSGo and nsgo-dev/nsgo-game.
 package main
 
 import "github.com/nsgo-dev/nsgo"

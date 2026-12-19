@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  一款十二分钟的类幸存者 2D 游戏：在灰烬森林里守住最后一簇余烬，烧尽扑向它的暗影，活到天亮。使用 Go、<a href="https://github.com/nsgo-dev/nsgo">NSGo</a> 和 <a href="https://github.com/nsgo-dev/nsgo-game">nsgo-dev/game</a> 构建。
+  一款十二分钟的类幸存者 2D 游戏：在灰烬森林里守住最后一簇余烬，烧尽扑向它的暗影，活到天亮。使用 Go、<a href="https://github.com/nsgo-dev/nsgo">NSGo</a> 和 <a href="https://github.com/nsgo-dev/nsgo-game">nsgo-dev/nsgo-game</a> 构建。
 </p>
 
 <p align="center">
@@ -85,4 +85,4 @@ go tool nsgo check -target macos,windows,linux,web
 
 ## 许可证
 
-Ember Vigil 以 [MIT 许可证](../../LICENSE)发布。占位音频来自 `nsgo-dev/game` 占位素材包（Placeholder art and sound: NSGo Game contributors, CC0）。
+Ember Vigil 以 [MIT 许可证](../../LICENSE)发布。占位音频来自 `nsgo-dev/nsgo-game` 占位素材包（Placeholder art and sound: NSGo Game contributors, CC0）。

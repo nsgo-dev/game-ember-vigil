@@ -1,6 +1,6 @@
 # Ember Vigil requirements
 
-Ember Vigil is a survivors-like 2D game: the last keeper of the First Ember walks an ash-choked forest for twelve minutes while shadow creatures try to snuff the light. It is built in Go with NSGo and `nsgo-dev/game`.
+Ember Vigil is a survivors-like 2D game: the last keeper of the First Ember walks an ash-choked forest for twelve minutes while shadow creatures try to snuff the light. It is built in Go with NSGo and `nsgo-dev/nsgo-game`.
 
 ## Goals
 
@@ -48,7 +48,7 @@ The first version does not include:
 
 ## Constraints
 
-- Go 1.27 and the NSGo and `nsgo-dev/game` versions pinned in `go.mod`; no cgo.
+- Go 1.27 and the NSGo and `nsgo-dev/nsgo-game` versions pinned in `go.mod`; no cgo.
 - All tuning lives in versioned YAML under `data/`, refuses unknown fields and is canonical on save.
 - Image assets live under `assets/` (app icon, title key art, uniform-grid transparent PNG sprite sheets, arena environment tiles/props and card icons); lightweight particles stay generated in code, and procedural fallback keeps the game runnable without every asset.
 - Lighting and darkness must preserve full-screen readability of the forest floor, keeper, enemies and projectiles.
