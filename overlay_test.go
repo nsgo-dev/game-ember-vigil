@@ -126,13 +126,13 @@ func TestOverlaysDrawTheKitAndFallBack(t *testing.T) {
 			t.Fatalf("%s: the cards did not draw Ember Bolt's icon", lang)
 		}
 		tr := evstrings.For(lang)
-		if !drewText(d.Ops, tr.Card("wick", "Wick", "").Name) {
+		if !drewText(d, tr.Card("wick", "Wick", "").Name) {
 			t.Fatalf("%s: the cards did not write the passive's name", lang)
 		}
 
 		d = &core.Drawing{}
 		drawPause(testPainter(d, size, kit, settled(0), lang), layoutPause(size, core.Edges{}, false), false, 1)
-		if !drewHUDPiece(d, kit, hudPanel) || !drewText(d.Ops, tr.Paused) || !drewText(d.Ops, tr.Resume) {
+		if !drewHUDPiece(d, kit, hudPanel) || !drewText(d, tr.Paused) || !drewText(d, tr.Resume) {
 			t.Fatalf("%s: the pause panel lacks its frame, title or buttons", lang)
 		}
 
@@ -141,13 +141,13 @@ func TestOverlaysDrawTheKitAndFallBack(t *testing.T) {
 		st.phase = PhaseVictory
 		txt := resultsTextOf(tr, st, Records{}, runReward{embers: 215, unlocks: []string{"test-unlock"}}, 1240)
 		drawResults(testPainter(d, size, kit, settled(0), lang), layoutResults(size, core.Edges{}, txt.unlocked != ""), st, txt, 0)
-		if !drewHUDPiece(d, kit, hudPanel) || !drewText(d.Ops, tr.VictoryTitle) || !drewText(d.Ops, tr.PlayAgain) {
+		if !drewHUDPiece(d, kit, hudPanel) || !drewText(d, tr.VictoryTitle) || !drewText(d, tr.PlayAgain) {
 			t.Fatalf("%s: the results lack their frame, title or buttons", lang)
 		}
-		if want := tr.EmbersEarned(215) + "  ·  " + tr.EmberBalance(1240); !drewText(d.Ops, want) {
+		if want := tr.EmbersEarned(215) + "  ·  " + tr.EmberBalance(1240); !drewText(d, want) {
 			t.Fatalf("%s: the results did not write %q", lang, want)
 		}
-		if want := tr.UnlockedList([]string{"test-unlock"}); !drewText(d.Ops, want) {
+		if want := tr.UnlockedList([]string{"test-unlock"}); !drewText(d, want) {
 			t.Fatalf("%s: the results did not write %q", lang, want)
 		}
 		if kit.numeralsReady() && (!drewImage(d, kit.digits[3]) || !drewImage(d, kit.colon) || !drewImage(d, kit.times)) {
@@ -163,16 +163,16 @@ func TestOverlaysDrawTheKitAndFallBack(t *testing.T) {
 	st.phase = PhaseDefeat
 	drawResults(testPainter(d, size, empty, settled(0), evstrings.EN), layoutResults(size, core.Edges{}, false), st, resultsTextOf(evstrings.For(evstrings.EN), st, Records{}, runReward{}, 0), 0)
 	for _, want := range []string{"Ember Bolt", "Return to Title?", "DEFEAT", "Play Again", "127"} {
-		if !drewText(d.Ops, want) {
+		if !drewText(d, want) {
 			t.Fatalf("without the kit the overlays did not write %q", want)
 		}
 	}
 }
 
-// drewText reports whether ops fill text that holds want.
-func drewText(ops []core.DrawOp, want string) bool {
-	for _, op := range ops {
-		if op.Kind == core.DrawFillText && strings.Contains(op.Text, want) {
+// drewText reports whether d fills text that holds want.
+func drewText(d *core.Drawing, want string) bool {
+	for _, op := range d.Ops {
+		if op.Kind == core.DrawFillText && strings.Contains(d.OpText(&op), want) {
 			return true
 		}
 	}

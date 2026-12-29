@@ -707,7 +707,7 @@ func TestEmbeddedEnvironmentArtAndFallback(t *testing.T) {
 	ar.draw(d, 1, runView)
 	groundSmooth := false
 	for _, op := range d.Ops {
-		if op.Kind == core.DrawImage && isGround(d.Image(&op)) && op.Sampling == core.ImageSamplingSmooth {
+		if op.Kind == core.DrawImage && isGround(d.Image(&op)) && op.Sampling() == core.ImageSamplingSmooth {
 			groundSmooth = true
 			break
 		}
@@ -938,7 +938,7 @@ func TestSpriteFacingFlipsAndBoltRotation(t *testing.T) {
 	// Confirm the stylized sheet batch rendered with smooth image sampling.
 	smoothed := false
 	for _, op := range d.Ops {
-		if src := d.Image(&op); (op.Kind == core.DrawAtlas || op.Kind == core.DrawImage) && src != nil && !isGround(src) && op.Sampling == core.ImageSamplingSmooth {
+		if src := d.Image(&op); (op.Kind == core.DrawAtlas || op.Kind == core.DrawImage) && src != nil && !isGround(src) && op.Sampling() == core.ImageSamplingSmooth {
 			smoothed = true
 			break
 		}

@@ -224,7 +224,7 @@ func TestWinningOpensTheNextTierToChoose(t *testing.T) {
 	if got := app2.Find("id:title-tier").Props.Label; got != "Long Night 2" {
 		t.Fatalf("the title's tier button says %q, want Long Night 2", got)
 	}
-	if !drewText(app2.Find("id:arena").Ops, "Long Night 2") {
+	if !drewText(app2.Find("id:arena").Drawing, "Long Night 2") {
 		t.Fatal("the title did not paint the tier button")
 	}
 	press(t, app2, "id:title-tier")
@@ -252,7 +252,7 @@ func TestWinningOpensTheNextTierToChoose(t *testing.T) {
 	}
 	wantLabel(t, app2, "Long Night 2")
 	app2.Advance(frame)
-	if !drewText(app2.Find("id:arena").Ops, "Long Night 2") {
+	if !drewText(app2.Find("id:arena").Drawing, "Long Night 2") {
 		t.Fatal("the HUD did not draw the run's tier")
 	}
 	g2.run.keeper.health = 0
