@@ -135,7 +135,7 @@ func TestHUDDrawsTheKitsFillsAtTheirValues(t *testing.T) {
 	}
 	text := false
 	for _, op := range d.Ops {
-		if op.Kind == core.DrawFillText && op.Text == "Hollow King · Phase I" {
+		if op.Kind == core.DrawFillText && d.OpText(&op) == "Hollow King · Phase I" {
 			text = true
 		}
 	}

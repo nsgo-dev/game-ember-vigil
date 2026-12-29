@@ -293,7 +293,7 @@ func TestShopBuysByEveryInputAndTheNextRunTakesIt(t *testing.T) {
 		t.Fatal("tapping Redraw did not deal new cards")
 	}
 	app2.Advance(10 * frame)
-	if !drewText(app2.Find("id:arena").Ops, en.Redraw(1)) {
+	if !drewText(app2.Find("id:arena").Drawing, en.Redraw(1)) {
 		t.Fatal("the canvas did not draw the Redraw button with one left")
 	}
 	app2.KeyCodeDown("KeyR")
@@ -369,7 +369,7 @@ func TestShopDrawsWithoutTheKit(t *testing.T) {
 		entries := shopEntries(tr, shop, Progression{Embers: 120, Shop: map[string]int{"hearth": 5}})
 		drawShop(testPainter(d, size, newHUDArt(nil), settled(0), lang), layoutShop(size, core.Edges{}, len(entries)), entries, 120, 0)
 		for _, want := range []string{tr.ShopTitle, tr.ShopItem("lure", "", "").Name, tr.ShopMax, "100", tr.ShopNow("+50"), tr.Back} {
-			if !drewText(d.Ops, want) {
+			if !drewText(d, want) {
 				t.Fatalf("%s: the shop without the kit did not write %q", lang, want)
 			}
 		}
